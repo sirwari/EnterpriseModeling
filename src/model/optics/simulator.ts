@@ -1,6 +1,6 @@
 // Discrete-time factory simulator for the Nordlicht Optik demo.
 // Line A: flow line (eyeglasses mass production). Line B: job shop (microscope workshop).
-// Deterministic for a given seed. Both lines emit telemetry in the same schema.
+// Deterministic for a given seed. All durations are in minutes.
 
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -31,6 +31,7 @@ export interface JobShopStationConfig {
 export interface JobShopRoute { id: string; share: number; steps: string[]; reworkFrom: number; reworkTo: number; reworkProbability: number; }
 export interface JobShopLineConfig {
   id: string; company: string; name: string; kind: "jobshop"; shiftMinutes: number; shiftStart: number; dueMinutes: number; arrivalPerHour: number;
+  minServiceMinutes: number; dueSpread: number; maxReworks: number;
   stations: JobShopStationConfig[]; routes: JobShopRoute[];
 }
 
@@ -50,6 +51,7 @@ export const GLASSES_LINE: FlowLineConfig = {
 
 export const MICROSCOPE_LINE: JobShopLineConfig = {
   id: "line-b", company: "Nordlicht Optik", name: "Lumina microscopes", kind: "jobshop",
+  minServiceMinutes: 5, dueSpread: 0.15, maxReworks: 10,
   shiftMinutes: 480, shiftStart: 360, dueMinutes: 14 * 1440, arrivalPerHour: 0.4,
   stations: [
     { id: "optics", name: "Optics bench", servers: 2, serviceMin: { mean: 95, cv: 0.22 } },
@@ -73,14 +75,25 @@ export interface FlowLineResult {
   lineId: string; kind: "flow"; minutes: number; seed: number; goodUnits: number; goodPerHour: number; yield: number;
   wip: number; bottleneck: string; stations: FlowStationResult[];
 }
-export interface JobShopStationResult { id: string; name: string; utilization: number; busyMin: number; queueAvg: number; completed: number; }
+export interface JobShopStationResult { id: string; name: string; utilization: number; busyMin: number; queueAvg: number; completed: number; servers: number; queueHistory: number[]; active: number; }
 export interface JobShopResult {
-  lineId: string; kind: "jobshop"; minutes: number; seed: number; completedUnits: number; completedPerDay: number;
+  lineId: string; kind: "jobshop"; minutes: number; seed: number; completedUnits: number; completedPerDay: number; arrived: number;
   avgCycleMin: number; onTimeDelivery: number; reworkOps: number; wip: number; stations: JobShopStationResult[];
 }
 
+function checkRun(minutes: number, seed: number) {
+  if (!Number.isSafeInteger(minutes) || minutes <= 0 || !Number.isSafeInteger(seed)) throw new Error("invalid minutes or seed");
+}
+
+const probability = (value: number) => value >= 0 && value <= 1;
+
 export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes = 30 * 1440, seed = 7 }: { minutes?: number; seed?: number } = {}): FlowLineResult {
+  checkRun(minutes, seed);
   const rng = mulberry32(seed);
+  if (!line.stations.length || line.stations.some(s => !probability(s.availability) || !probability(s.scrapRate) ||
+    !Number.isFinite(s.capacityPerHour) || s.capacityPerHour <= 0 || !Number.isInteger(s.repairMin) || s.repairMin < 1)) {
+    throw new Error("invalid flow station");
+  }
   const stations = line.stations.map((s) => ({
     ...s,
     capPerMin: s.capacityPerHour / 60,
@@ -93,10 +106,11 @@ export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes 
 
   for (let t = 0; t < minutes; t++) {
     for (const st of stations) {
-      if (st.remainingDown > 0) st.remainingDown--;
+      if (st.availability === 0) st.remainingDown = 1;
+      else if (st.remainingDown > 0) st.remainingDown--;
       else {
         const mtbf = (st.availability / Math.max(1e-6, 1 - st.availability)) * st.repairMin;
-        if (rng() < 1 / mtbf) st.remainingDown = st.repairMin;
+        if (rng() < (st.availability === 1 ? 0 : 1 / mtbf)) st.remainingDown = st.repairMin;
       }
     }
     for (let i = 0; i < stations.length; i++) {
@@ -133,7 +147,7 @@ export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes 
     return {
       id: st.id, name: st.name, availability, performance, quality,
       oee: availability * performance * quality,
-      units: st.stats.units, scrap: st.stats.scrap, good: st.stats.good,
+      units: st.stats.units, scrap: st.stats.scrap, good: st.stats.units - st.stats.scrap,
       runMin: st.stats.run, downMin: st.stats.down, blockedMin: st.stats.blocked, starvedMin: st.stats.starved,
     };
   });
@@ -152,21 +166,23 @@ export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes 
 }
 
 export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { minutes = 30 * 1440, seed = 11 }: { minutes?: number; seed?: number } = {}): JobShopResult {
+  checkRun(minutes, seed);
   const rng = mulberry32(seed);
 
-  interface Job { id: string; route: JobShopRoute; stepIndex: number; arrivedAt: number; dueAt: number; reworkCount: number; state: string; completedAt?: number; }
+  interface Operation { station: string; duration: number; rework: boolean }
+  interface Job { id: string; plan: Operation[]; stepIndex: number; arrivedAt: number; dueAt: number; completedAt?: number }
   interface ActiveEntry { job: Job; remaining: number; }
 
   const stations = line.stations.map((s) => ({
     ...s, queue: [] as Job[], active: new Map<string, ActiveEntry>(),
-    busyMinutes: 0, openMinutes: 0, queueSample: 0, completed: 0,
+    queueHistory: [] as number[], busyMinutes: 0, openMinutes: 0, queueSample: 0, completed: 0,
   }));
   const stationById = new Map(stations.map((s) => [s.id, s]));
   const routes = line.routes;
   const jobs: Job[] = [];
-  let nextJobId = 1;
+  let reworkOps = 0;
   const completed: Job[] = [];
-  const sampleService = (st: typeof stations[number]) => Math.max(5, Math.round(st.serviceMin.mean * (1 + st.serviceMin.cv * gauss(rng))));
+  const sampleService = (st: typeof stations[number]) => Math.max(line.minServiceMinutes, Math.round(st.serviceMin.mean * (1 + st.serviceMin.cv * gauss(rng))));
   const day = 1440;
   const inShift = (t: number) => { const m = t % day; return m >= line.shiftStart && m < line.shiftStart + line.shiftMinutes; };
   const pickRoute = (): JobShopRoute => {
@@ -174,31 +190,41 @@ export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { min
     for (const r of routes) { if (x < r.share) return r; x -= r.share; }
     return routes[routes.length - 1];
   };
-  const enqueue = (job: Job) => {
-    job.state = "queued";
-    stationById.get(job.route.steps[job.stepIndex])!.queue.push(job);
-  };
+  if (stationById.size !== stations.length || !stations.length || !routes.length ||
+    !Number.isInteger(line.maxReworks) || line.maxReworks < 0 || !probability(line.dueSpread) ||
+    !probability(line.arrivalPerHour / 60) || Math.abs(routes.reduce((n, r) => n + r.share, 0) - 1) > 1e-9 ||
+    stations.some(s => !Number.isInteger(s.servers) || s.servers < 1) ||
+    routes.some(r => !probability(r.share) || !probability(r.reworkProbability) ||
+      !r.steps[r.reworkFrom] || !r.steps[r.reworkTo] || r.reworkTo > r.reworkFrom ||
+      r.steps.some(step => !stationById.has(step)))) throw new Error("invalid workshop configuration");
 
-  const arrivalP = line.arrivalPerHour / 60;
+  const enqueue = (job: Job) => stationById.get(job.plan[job.stepIndex].station)!.queue.push(job);
+  // Draw a fixed workload before dispatch so capacity comparisons share the same orders.
   for (let t = 0; t < minutes; t++) {
-    if (rng() < arrivalP) {
-      const route = pickRoute();
-      const job: Job = {
-        id: "MO-" + String(nextJobId++).padStart(4, "0"),
-        route, stepIndex: 0, arrivedAt: t,
-        dueAt: t + Math.round(line.dueMinutes * (0.85 + 0.3 * rng())),
-        reworkCount: 0, state: "new",
-      };
-      jobs.push(job);
-      enqueue(job);
+    if (rng() >= line.arrivalPerHour / 60) continue;
+    const route = pickRoute();
+    const dueAt = t + Math.round(line.dueMinutes * (1 + line.dueSpread * (2 * rng() - 1)));
+    const plan: Operation[] = [];
+    let repeats = 0;
+    for (let i = 0; i < route.steps.length;) {
+      const station = route.steps[i];
+      const duration = sampleService(stationById.get(station)!);
+      const rework = i === route.reworkFrom && repeats < line.maxReworks && rng() < route.reworkProbability;
+      if (rework) repeats++;
+      plan.push({ station, duration, rework });
+      i = rework ? route.reworkTo : i + 1;
     }
+    jobs.push({ id: "MO-" + (jobs.length + 1), plan, stepIndex: 0, arrivedAt: t, dueAt });
+  }
+  let next = 0;
+  for (let t = 0; t < minutes; t++) {
+    if (jobs[next]?.arrivedAt === t) enqueue(jobs[next++]);
     const shiftNow = inShift(t);
     if (shiftNow) {
       for (const st of stations) {
         while (st.queue.length && st.active.size < st.servers) {
           const job = st.queue.shift()!;
-          st.active.set(job.id, { job, remaining: sampleService(st) });
-          job.state = "processing";
+          st.active.set(job.id, { job, remaining: job.plan[job.stepIndex].duration });
         }
       }
     }
@@ -213,23 +239,17 @@ export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { min
         if (entry.remaining > 0) continue;
         st.active.delete(jobId);
         const job = entry.job;
-        const route = job.route;
-        if (st.id === route.steps[route.reworkFrom] && rng() < route.reworkProbability) {
-          job.reworkCount++;
-          job.stepIndex = route.reworkTo;
-          enqueue(job);
-        } else {
-          job.stepIndex++;
-          if (job.stepIndex >= route.steps.length) {
-            job.state = "done";
-            job.completedAt = t;
-            st.completed++;
-            completed.push(job);
-          } else {
-            enqueue(job);
-          }
-        }
+        st.completed++;
+        if (job.plan[job.stepIndex].rework) reworkOps++;
+        job.stepIndex++;
+        if (job.stepIndex === job.plan.length) {
+          job.completedAt = t + 1;
+          completed.push(job);
+        } else enqueue(job);
       }
+    }
+    if ((t + 1) % day === 0 || t + 1 === minutes) {
+      for (const st of stations) st.queueHistory.push(st.queue.length);
     }
   }
 
@@ -238,12 +258,12 @@ export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { min
     utilization: st.openMinutes ? Math.min(1, st.busyMinutes / (st.openMinutes * st.servers)) : 0,
     busyMin: st.busyMinutes,
     queueAvg: minutes ? st.queueSample / minutes : 0,
-    completed: st.completed,
+    completed: st.completed, servers: st.servers, queueHistory: st.queueHistory, active: st.active.size,
   }));
   const cycleTimes = completed.map((j) => (j.completedAt ?? 0) - j.arrivedAt);
   const avg = cycleTimes.length ? cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length : 0;
   const onTime = completed.filter((j) => (j.completedAt ?? 0) <= j.dueAt).length;
-  const wip = jobs.filter((j) => j.state !== "done").length;
+  const wip = jobs.length - completed.length;
 
   return {
     lineId: line.id, kind: "jobshop", minutes, seed,
@@ -251,7 +271,7 @@ export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { min
     completedPerDay: Math.round((completed.length / (minutes / day)) * 100) / 100,
     avgCycleMin: Math.round(avg),
     onTimeDelivery: completed.length ? onTime / completed.length : 0,
-    reworkOps: completed.reduce((a, j) => a + j.reworkCount, 0),
+    arrived: jobs.length, reworkOps,
     wip,
     stations: out,
   };

@@ -1,7 +1,8 @@
+import { compareProduction } from "./scenario.ts";
 import { ToolRegistry, defineTool } from "../../harness/tools.ts";
 import { createDeepSeekProvider, type Provider } from "../../harness/provider.ts";
 import { runAgent, type RunAgentOptions } from "../../harness/loop.ts";
-import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE, type FlowLineConfig, type JobShopLineConfig } from "../../model/optics/simulator.ts";
+import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE } from "../../model/optics/simulator.ts";
 
 export const productionSystemPrompt = [
   "You are the Production module agent for Nordlicht Optik (fictional manufacturer, synthetic data).",
@@ -56,22 +57,7 @@ export function createProductionTools() {
         required: ["line", "station"],
         additionalProperties: false,
       },
-      handler: ({ line, station, availability, servers }: { line: "a" | "b"; station: string; availability?: number; servers?: number }) => {
-        if (line === "a") {
-          if (availability == null) throw new Error("line 'a' scenario requires availability (0-1)");
-          if (!GLASSES_LINE.stations.some((s) => s.id === station)) throw new Error("unknown station");
-          const base = simulateFlowLine(GLASSES_LINE, { minutes: MINUTES, seed: 7 });
-          const patched: FlowLineConfig = { ...GLASSES_LINE, stations: GLASSES_LINE.stations.map((s) => (s.id === station ? { ...s, availability } : s)) };
-          const sc = simulateFlowLine(patched, { minutes: MINUTES, seed: 7 });
-          return { baseline: { goodUnits: base.goodUnits, yield: base.yield, bottleneck: base.bottleneck }, scenario: { goodUnits: sc.goodUnits, yield: sc.yield, bottleneck: sc.bottleneck }, deltaGoodUnits: sc.goodUnits - base.goodUnits, assumption: "availability " + station + " = " + availability };
-        }
-        if (servers == null) throw new Error("line 'b' scenario requires servers");
-        if (!MICROSCOPE_LINE.stations.some((s) => s.id === station)) throw new Error("unknown station");
-        const base = simulateJobShop(MICROSCOPE_LINE, { minutes: MINUTES, seed: 11 });
-        const patched: JobShopLineConfig = { ...MICROSCOPE_LINE, stations: MICROSCOPE_LINE.stations.map((s) => (s.id === station ? { ...s, servers } : s)) };
-        const sc = simulateJobShop(patched, { minutes: MINUTES, seed: 11 });
-        return { baseline: { completedUnits: base.completedUnits, avgCycleMin: base.avgCycleMin, onTimeDelivery: base.onTimeDelivery }, scenario: { completedUnits: sc.completedUnits, avgCycleMin: sc.avgCycleMin, onTimeDelivery: sc.onTimeDelivery }, deltaUnits: sc.completedUnits - base.completedUnits, assumption: "servers at " + station + " = " + servers };
-      },
+      handler: compareProduction,
     }),
   ];
 }

@@ -23,3 +23,12 @@ Model: discrete-event job shop with stochastic processing times (seeded), routin
 Discrete-event simulator emits per-machine events at accelerated time:
 `{ ts, lineId, machineId, state: running|idle|down|changeover|blocked, cycleCount, good, scrap, alarm, energyKw, tempC, queue, orderId }`
 Both lines share the schema; parameters and dynamics differ. Replay, scrub and speed control for demos. Events feed Production, wiki and Financial Insight via metric contracts.
+
+## Scenario comparison
+
+A workshop run draws arrivals, routes, service requirements and rework plans
+before dispatch, from one seeded generator. Changing only server counts keeps
+that workload fixed. Each completed operation counts at its own station.
+End-of-day waiting counts are snapshots, distinct from time-averaged queue
+length and from WIP (which includes active jobs). The synthetic workshop
+baseline changes when switching from dispatch-dependent draws to fixed demand.
