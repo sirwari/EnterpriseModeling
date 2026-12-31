@@ -25,7 +25,7 @@ export interface AgentResult {
   messages: ChatMessage[];
   steps: number;
   usage: Usage;
-  stopped: "final" | "max_steps" | "aborted";
+  stopped: "final" | "max_steps" | "aborted" | "loop_detected";
 }
 
 export async function runAgent({
@@ -48,6 +48,7 @@ export async function runAgent({
   let step = 0;
   let stopped: AgentResult["stopped"] = "max_steps";
   let final: string | null = null;
+  const callCounts = new Map<string, number>();
 
   while (step < maxSteps) {
     step++;
@@ -81,14 +82,26 @@ export async function runAgent({
 
     if (!registry) throw new Error("provider requested tools but no registry was provided");
 
+    let looped = false;
     for (const call of resp.toolCalls) {
+      const sig = call.name + ":" + call.args;
+      const count = (callCounts.get(sig) ?? 0) + 1;
+      callCounts.set(sig, count);
+      if (count > 3) {
+        emit({ type: "tool_end", step, id: call.id, name: call.name, ok: false, error: "loop detected" });
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: "loop detected: identical call repeated; stop and summarise or change approach" }) });
+        looped = true;
+        continue;
+      }
       emit({ type: "tool_start", step, id: call.id, name: call.name, args: call.args });
       const res = await registry.call(call.name, call.args, { step, messages });
-      const content = registry.formatResult(res);
+      let content = registry.formatResult(res);
+      if (count >= 2) content = JSON.stringify({ note: "This exact call already succeeded. Do not repeat it; continue with the next step.", result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
       emit({ type: "tool_end", step, id: call.id, name: call.name, ok: res.ok, result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
       messages.push({ role: "tool", tool_call_id: call.id, content });
     }
 
+    if (looped) { stopped = "loop_detected"; break; }
     if (signal?.aborted) { stopped = "aborted"; break; }
   }
 

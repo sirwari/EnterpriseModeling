@@ -37,7 +37,7 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
     },
     handler: ({ spec }: { spec: unknown }) => {
       const errors = validateModelSpec(spec);
-      return { valid: errors.length === 0, errors };
+      return { valid: errors.length === 0, errors, next: errors.length === 0 ? "Spec is valid. Do NOT call validate_model_spec again; call write_model with this id, spec, implementation and test." : "Fix the errors in the spec, then validate again." };
     },
   });
 

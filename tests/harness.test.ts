@@ -71,6 +71,14 @@ describe("harness", () => {
     expect(r.steps).toBe(3);
   });
 
+  it("detects repeated identical tool calls and stops", async () => {
+    const tool = defineTool({ name: "same", handler: () => "ok" });
+    const provider = createMockProvider([{ content: null, toolCalls: [{ name: "same", args: { a: 1 } }] }]);
+    const r = await runAgent({ provider, registry: new ToolRegistry({ tools: [tool] }), system: "s", user: "u", maxSteps: 10 });
+    expect(r.stopped).toBe("loop_detected");
+    expect(r.steps).toBe(4);
+  });
+
   it("confines workspace writes and blocks unsafe commands", async () => {
     const dir = await mkdtemp(path.join(tmpdir(), "ems-ws-"));
     try {

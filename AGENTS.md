@@ -95,9 +95,23 @@ Data ingestion & validation (separate module)
 - `src/app/App.tsx` Production tab: live agent textarea wired to `/api/agent`, shows reply + steps/tokens/tools.
 - Verified live: DeepSeek calls tools and answers (e.g. scenario gives 50,776 → 52,390 units, +1,614); browser test `scripts/agent-ui-check.mjs` passes with 0 console errors.
 
+### Model builder live eval & generated model (DONE)
+- `src/modules/model-builder/agent.ts` — model-builder agent (system prompt + tools). Workflow hardening: validate tool is hidden after a valid spec; loop detection in `runAgent` (`loop_detected` after 4 identical calls); validate tool returns `next` guidance.
+- `scripts/model-builder-eval.ts` — live eval: agent builds a model from a brief end-to-end (validate → write_model → run_model → test_model → summary). Verified: generated `models/b2b-saas-sales-funnel/` (spec + model.ts + model.test.ts, 12 node tests passing).
+- `src/models/loadGenerated.ts` — loads `models/<id>/model.ts` into a merged registry; `GET /api/models` serves specs + default run results.
+- UI **Models** tab — model cards with summary metrics, sparklines of series, params and invariants.
+
+### Scenario apply in UI (DONE)
+- `/api/agent` returns `scenario` (parsed from `run_scenario` tool call + result); Production tab applies it: browser re-runs patched line config through the simulator, 3D view + KPIs switch to scenario values, header shows scenario pill, Reset restores baseline.
+- Verified in browser (`scripts/scenario-ui-check.mjs`): "coating availability 90%" → applied, good output 50,776 → 52,390, 0 console errors.
+
+### Harness hardening (DONE)
+- Provider: request timeout (120s default) via AbortSignal; `reasoning_effort` defaults to `low` (env `DEEPSEEK_EFFORT`; was burning 8k output tokens on hidden reasoning and returning no tool calls); default `max_tokens` 8192.
+- Loop: identical tool call count tracked; second call gets a reminder note; 4th stops the run as `loop_detected`.
+
 ### Tests & verification (all passing at time of writing)
-- Vitest: `tests/harness.test.ts` (6), `tests/simulator.test.ts` (4), `tests/models.test.ts` (4), `tests/production-agent.test.ts` (3) — 17 total. Node test: `models/cash-cycle/model.test.ts` (6). `npm run typecheck` clean, `npm run build` succeeds.
-- Scripts: `npm run dev`, `npm run agent`, `node scripts/visual-check.mjs` (preview 4173), `node scripts/agent-ui-check.mjs` (dev 5173 + agent server).
+- Vitest: `tests/harness.test.ts` (7), `tests/simulator.test.ts` (4), `tests/models.test.ts` (4), `tests/production-agent.test.ts` (3) — 18 total. Node tests: `models/cash-cycle/model.test.ts` (6), `models/b2b-saas-sales-funnel/model.test.ts` (12). `npm run typecheck` clean, `npm run build` succeeds.
+- Scripts: `npm run dev`, `npm run agent`, `node scripts/visual-check.mjs` (preview 4173), `node scripts/agent-ui-check.mjs` (dev 5173 + agent server), `node scripts/scenario-ui-check.mjs`, `node scripts/model-builder-eval.ts` (live, ~2–3 min).
 
 ### Commands
 ```bash
@@ -112,15 +126,15 @@ npm run agent        # local agent API on http://127.0.0.1:8791 (uses DeepSeek; 
 
 ## Still to implement (roadmap)
 
-### Phase 1b — Model builder follow-ups
-- Online "model from brief" eval: agent generates a brand-new dataflow model (spec → code → tests → run → register) from text/diagram, recorded as a regression eval.
-- Register generated models in the UI (bind model outputs to chart/microapp automatically).
-- Image/diagram input via `deepseek-flash` vision for model specs.
+### Phase 1b — Model builder follow-ups (remaining)
+- Record the model-builder eval as a repeatable regression check with saved briefs and pass criteria.
+- Image/diagram input via `deepseek-flash` vision for model specs (model accepts image inputs).
+- Bind generated model outputs to a generated microapp/chart automatically (currently Models tab renders summary + sparklines).
 
-### Phase 2b — Scenario apply in UI
-- Apply a module agent's scenario to the 3D view and KPI cards (currently the agent reports deltas; UI state still uses baseline results).
+### Phase 2b — Scenario apply in UI (remaining)
 - Stream agent events (steps/tool calls) to the UI instead of waiting for the final response.
 - Persist conversation history per module.
+- Apply job-shop (Line B) server scenarios visually beyond util lighting (queue animation changes with scenario).
 
 ### Phase 3 — Module manifest contract + registry
 - `manifest.json` schema: id, version, permissions, data scopes, metrics, UI entry, agent binding, model refs.

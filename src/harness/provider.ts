@@ -47,7 +47,9 @@ export function createDeepSeekProvider({
   baseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
   model = process.env.DEEPSEEK_MODEL || "deepseek-flash",
   fetchImpl = fetch,
-}: { apiKey?: string; baseUrl?: string; model?: string; fetchImpl?: typeof fetch } = {}): Provider {
+  requestTimeoutMs = 120_000,
+  reasoningEffort = process.env.DEEPSEEK_EFFORT ?? "low",
+}: { apiKey?: string; baseUrl?: string; model?: string; fetchImpl?: typeof fetch; requestTimeoutMs?: number; reasoningEffort?: string } = {}): Provider {
   let key = apiKey;
   const resolveKey = async (): Promise<string> => {
     if (key) return key;
@@ -61,7 +63,7 @@ export function createDeepSeekProvider({
   return {
     name: "deepseek",
     model,
-    async chat({ messages, tools, temperature = 0.1, maxTokens = 4096, signal }) {
+    async chat({ messages, tools, temperature = 0.1, maxTokens = 8192, signal }) {
       const k = await resolveKey();
       const body: Record<string, unknown> = {
         model,
@@ -70,6 +72,7 @@ export function createDeepSeekProvider({
         max_tokens: maxTokens,
       };
       if (tools?.length) { body.tools = tools; body.tool_choice = "auto"; }
+      if (reasoningEffort && reasoningEffort !== "none") body.reasoning_effort = reasoningEffort;
 
       let lastErr: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -78,7 +81,7 @@ export function createDeepSeekProvider({
             method: "POST",
             headers: { "content-type": "application/json", authorization: "Bearer " + k },
             body: JSON.stringify(body),
-            signal,
+            signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]) : AbortSignal.timeout(requestTimeoutMs),
           });
           if (!res.ok) {
             const t = await res.text().catch(() => "");
