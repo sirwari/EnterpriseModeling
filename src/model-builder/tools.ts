@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import { execFile } from "node:child_process";
@@ -5,7 +6,6 @@ import { fileURLToPath } from "node:url";
 import { defineTool, type ToolDef } from "../harness/tools.ts";
 import { idPattern, validateModelSpec, validateModelResult, type ModelSpec } from "../models/types.ts";
 
-import { createHash } from "node:crypto";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(HERE, "../model-runtime/runCli.ts");
 
@@ -18,6 +18,22 @@ function runNode(args: string[], cwd: string, timeoutMs = 30_000): Promise<{ cod
     }, (err, stdout, stderr) => {
       resolve({ code: err ? typeof err.code === "number" ? err.code : 1 : 0,
         stdout: String(stdout), stderr: String(stderr || err?.message || "") });
+    });
+  });
+}
+
+// Type stripping alone can execute proposals that would break the suite build.
+function checkTypes(dir: string): Promise<void> {
+  const modules = path.resolve(HERE, "../../node_modules");
+  const args = [
+    path.join(modules, "typescript/bin/tsc"), "--ignoreConfig", "--noEmit", "--strict", "--skipLibCheck",
+    "--target", "es2022", "--module", "esnext", "--moduleResolution", "bundler", "--allowImportingTsExtensions",
+    "--resolveJsonModule", "--types", "node", "--typeRoots", path.join(modules, "@types"), "model.ts", "model.test.ts",
+  ];
+  return new Promise((resolve, reject) => {
+    execFile(process.execPath, args, { cwd: dir, env: {}, timeout: 30_000, maxBuffer: 128_000 }, (err, stdout, stderr) => {
+      if (err) reject(new Error("strict typecheck failed: " + String(stdout || stderr || err.message).slice(0, 1600)));
+      else resolve();
     });
   });
 }
@@ -142,7 +158,7 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
 
   const testModel = defineTool({
     name: "test_model",
-    description: "Run the model's own test suite (node --test) in a subprocess. Returns exit code and output tail.",
+    description: "Strict typecheck for staged code, then run the test suite (node --test) in a subprocess. Returns exit code and output tail.",
     risk: "execute",
     parameters: {
       type: "object",
@@ -154,6 +170,7 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
       const proposal = proposals.get(id);
       if (proposal) proposal.passed = false;
       const dir = await directory(id);
+      if (proposal) await checkTypes(dir);
       const out = await runNode(["--no-warnings", "--test", "--test-isolation=none", "--test-reporter=tap", "model.test.ts"], dir, 60_000);
       const passed = out.code === 0 && /^# pass [1-9]\d*$/m.test(out.stdout) && !/^# (skipped|todo) [1-9]/m.test(out.stdout);
       if (proposal) proposal.passed = passed;

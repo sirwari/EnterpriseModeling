@@ -58,3 +58,24 @@ successful default run, deterministic replay, passing node:test suite and
 separate installation approval are required before promotion. Installation
 never replaces an existing model. Review source before granting execution.
 Node permissions and timeouts reduce exposure but do not isolate hostile code.
+
+### Review and promotion
+
+Each createModelBuilderAgent run owns its tool state. Pass an explicit
+`approve` policy for staging and execution. Inspect the returned `proposal.dir`
+and `proposal.revision`. Only a completed verified run exposes a usable
+`result.review(approveInstallation)` path. Its separate approval callback
+receives the exact model ID and digest. Promotion checks the files again and
+moves the directory into models/. Restart the API to refresh the catalogue.
+The proposal files survive restart but the run's verification state does not.
+Staged test_model runs strict tsc before node:test. Model execution and tests
+use Node permissions, bounded output, an empty child environment and timeouts.
+The TypeScript compiler and installed catalogue are trusted host processes.
+Use separate OS or container isolation before evaluating untrusted authors.
+
+The offline fixture in tests/contracts.test.ts exercises the complete staged
+workflow. The optional live command
+`node scripts/model-builder-eval.ts --execute-proposal` sends evals/backlog.json's
+brief to DeepSeek and grants temporary staging and execution. It fails unless
+the expected backlog and service series match, replay and tests pass, and the
+agent returns a final summary. The workspace is temporary and never promoted.
