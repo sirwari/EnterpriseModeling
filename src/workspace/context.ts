@@ -1,3 +1,4 @@
+import { monthlyClose } from "./close.ts";
 import type { ModelResult, ModelSpec } from "../models/types.ts";
 import { metricRows, type Snapshot } from "../core/metrics.ts";
 import { validateSchema } from "../harness/schema.ts";
@@ -17,6 +18,8 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
       const ids: string[] = board ? (w.panels.includes("indicators") ? [...w.indicators] : []) : ["output", "revenue", "oee", "ebit", w.metric];
       if (board && w.panels.includes("performance")) {
         ids.push("revenue");
+        const close = monthlyClose(aster, month);
+        add("Group revenue plan / variance EUR", close.plan + " / " + close.variance);
         for (const f of aster.feeds.filter(f => f.period === month && ["baseline", "recovery"].includes(f.id))) {
           add("Station feed " + f.id + " output / EBIT EUR", f.good + " / " + f.ebit);
         }

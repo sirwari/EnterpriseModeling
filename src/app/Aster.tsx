@@ -1,3 +1,4 @@
+import { monthlyClose } from "../workspace/close.ts";
 import { useEffect, useState } from "react";
 import type { Snapshot } from "../aster/snapshot.ts";
 import { watchPayload } from "../aster/watches.ts";
@@ -26,6 +27,7 @@ export function useAster() {
       if (!snapshot.wiki?.asOf || !snapshot.wiki.concepts?.length || !snapshot.months?.includes("2026-12") ||
         snapshot.metrics?.length !== 23 || !snapshot.plants?.length || !snapshot.lines?.length ||
         snapshot.tools?.length !== 5 || snapshot.feeds?.length !== 17) throw new Error();
+      for (const month of snapshot.months) monthlyClose(snapshot, month);
       setData(snapshot);
     }).catch(() => { if (!controller.signal.aborted) setError("Aster snapshot unavailable. Rebuild or restart Vite."); });
     return () => controller.abort();

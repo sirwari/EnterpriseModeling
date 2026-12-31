@@ -6,7 +6,8 @@ import { forecast } from "../modules/finance/scenario.ts";
 import { metricRows, type Snapshot } from "../core/metrics.ts";
 import { initialWorkspace, panels, type Workspace, type Route } from "../workspace/state.ts";
 import { workspaceContext } from "../workspace/context.ts";
-import { Overview, periodName, type Change } from "./Overview.tsx";
+import { periodName } from "./Performance.tsx";
+import { Overview, type Change } from "./Overview.tsx";
 import { Monitor, integer, percent, delta } from "./shared.tsx";
 import { AgentPanel } from "./AgentPanel.tsx";
 import { Finance } from "./Finance.tsx";
@@ -83,6 +84,9 @@ export default function App() {
   const models = useModels();
   const [state, commit] = useState(initialWorkspace);
   const [reviews, update] = useState<Review[]>([]);
+  const [menu, toggleMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const settings = useRef<HTMLDetailsElement>(null);
   const [agent, show] = useState(false);
   const [activity, notify] = useState("");
   const launcher = useRef<HTMLButtonElement>(null);
@@ -108,6 +112,13 @@ export default function App() {
     media.addEventListener("change", updateSize);
     return () => media.removeEventListener("change", updateSize);
   }, []);
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (settings.current && !settings.current.contains(event.target as Node)) settings.current.open = false;
+    };
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, []);
   const modal = narrow && agent;
   const close = () => {
     show(false);
@@ -119,37 +130,69 @@ export default function App() {
         e.preventDefault();
         if (agent) close(); else show(true);
       }
-      if (agent && e.key === "Escape") close();
+      if (e.key !== "Escape") return;
+      if (agent) close();
+      else if (settings.current?.open) {
+        settings.current.open = false;
+        settings.current.querySelector("summary")?.focus();
+      } else if (menu) {
+        toggleMenu(false);
+        menuButton.current?.focus();
+      }
     };
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
-  }, [agent]);
+  }, [agent, menu]);
   useEffect(() => {
+    toggleMenu(false);
     document.title = views[tab][0] + " · Meridian";
     window.scrollTo?.(0, 0);
     if (!document.activeElement?.closest("#agent")) heading.current?.focus({ preventScroll: true });
   }, [tab]);
   return <div className={"app" + (agent ? " docked" : "")} data-theme={state.theme} data-density={state.density} data-accent={state.accent}>
     <a className="skip" inert={modal} href="#content">Skip to content</a>
-    <aside inert={modal}>
-      <div className="brand"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="7" ry="14" transform="rotate(32 16 16)" />
-        <path d="M2 16h28M8.5 28 23.5 4"/>
-      </svg>Meridian</div>
-      <nav aria-label="Workspace">{groups.map(([group, ids]) => <div key={group}>
+    <aside inert={modal} data-open={menu}>
+      <div className="brand">
+        <svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8">
+          {[-6, 0, 6].map(dx => <ellipse key={dx} cx={16 + dx} cy="16" rx="6" ry="13" transform={`rotate(24 ${16 + dx} 16)`} />)}
+        </svg>Meridian<small>Demo</small>
+        <button ref={menuButton} aria-controls="routes" aria-expanded={menu} className="menu" onClick={() => toggleMenu(!menu)}>
+          {menu ? "Close menu" : "Menu"}
+        </button>
+      </div>
+      <nav id="routes" aria-label="Workspace">{groups.map(([group, ids]) => <div key={group}>
         <small>{group}</small>
         {ids.map(id => <button key={id}
-          aria-current={(tab === "stations" ? "aster" : tab) === id ? "page" : undefined} onClick={() => change({ route: id })}>
+          aria-current={(tab === "stations" ? "aster" : tab) === id ? "page" : undefined} onClick={() => { toggleMenu(false); change({ route: id }); }}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
             <path d={views[id][2]} /></svg>{views[id][0]}
         </button>)}
       </div>)}</nav>
-      <div className="foot"><b>Meridian</b><br/>Enterprise Modeling Suite</div>
+      <div className="foot"><b>Enterprise Modeling Suite</b><span>Synthetic demo</span></div>
     </aside>
     <div className="workspace" inert={modal}>
       <header>
-        <span className="crumb">Workspace <span>/</span> <b>{views[tab][0]}</b></span>
-        <span className="badge">Synthetic demo</span>
+        <div className="title">
+          <h1 tabIndex={-1} ref={heading}>{views[tab][0]}</h1>
+          {!overview && <p className="sub">{views[tab][1]}</p>}
+        </div>
+        {overview && <div className="tools board-tools">
+            {aster.data && showClose && <select aria-label="Reporting month" value={state.month} onChange={e => change({ month: e.target.value })}>
+              {aster.data.months.map(m => <option value={m} key={m}>{periodName(m)}</option>)}
+            </select>}
+            <details ref={settings} className="customize"><summary>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M3 7h6m4 0h8M3 17h10m4 0h4"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>
+              </svg>Customize</summary>
+              <section className="panel">
+                <h2>Board panels</h2>
+                {panels.map(id => <label key={id}><input type="checkbox" checked={state.panels.includes(id)}
+                  disabled={state.panels.length === 1 && state.panels.includes(id)}
+                  onChange={e => change({ panels: e.target.checked ? [...state.panels, id] : state.panels.filter(p => p !== id) })} />{id}</label>)}
+                <button onClick={() => change({ panels: initialWorkspace().panels, indicators: initialWorkspace().indicators })}>Reset panels</button>
+              </section>
+            </details>
+          </div>}
         <div className="header-actions">
           <button className="theme" aria-label="Toggle dark theme" aria-pressed={state.theme === "midnight"}
             title={state.theme === "paper" ? "Paper theme · Ao & White with Dark Tyrian Blue ink (Haishoku Soukan)" : "Midnight theme · Deep Indigo & Salvia Blue (Haishoku Soukan)"}
@@ -167,32 +210,16 @@ export default function App() {
         </div>}
       </header>
       <main id="content">
-        <div className="between title">
-          <div><h1 tabIndex={-1} ref={heading}>{views[tab][0]}</h1>
-            <p className="sub">{overview && !showClose ? "Custom board · Synthetic demo" : views[tab][1]}</p></div>
-          {overview && <div className="tools">
-            {aster.data && showClose && <select aria-label="Reporting month" value={state.month} onChange={e => change({ month: e.target.value })}>
-              {aster.data.months.map(m => <option value={m} key={m}>{periodName(m)}</option>)}
-            </select>}
-            <details className="customize"><summary>Customize</summary>
-              <section className="panel">
-                <h2>Board panels</h2>
-                {panels.map(id => <label key={id}><input type="checkbox" checked={state.panels.includes(id)}
-                  disabled={state.panels.length === 1 && state.panels.includes(id)}
-                  onChange={e => change({ panels: e.target.checked ? [...state.panels, id] : state.panels.filter(p => p !== id) })} />{id}</label>)}
-                <button onClick={() => change({ panels: initialWorkspace().panels, indicators: initialWorkspace().indicators })}>Reset panels</button>
-              </section>
-            </details>
-          </div>}
-        </div>
         {((overview && showClose) || asterView) && !aster.data && (aster.error ?
-          <div className="panel between" role="alert">{aster.error}<button onClick={aster.retry}>Retry</button></div>
-          : <div className="panel loading" role="status">Loading Aster Optics…</div>)}
+          <div className="panel between" role="alert"><div><h2>Monthly close unavailable</h2>{aster.error}</div><button onClick={aster.retry}>Retry</button></div>
+          : <div className="panel loading" role="status">Loading Aster Optics…
+            <div aria-hidden="true"><i/><i/><i/><i/></div>
+          </div>)}
         {asterView && aster.data && <Aster data={aster.data} state={state} change={change} ask={() => show(true)} />}
         {overview && <Overview state={state} aster={aster.data} data={data} baseline={{ flow: baseFlow, shop: baseShop }} change={change}/>}
         {tab === "production" && <>
-          <div className="between switches">
-            <div className="tools">
+          <div className="between switches simulator-tools">
+            <div className="segmented">
               <button aria-pressed={line === "a"} onClick={() => change({ line: "a" })}>Line A · Eyeglasses</button>
               <button aria-pressed={line === "b"} onClick={() => change({ line: "b" })}>Line B · Microscopes</button>
             </div>

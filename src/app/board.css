@@ -1,0 +1,149 @@
+.board { grid-template-columns: minmax(0,1fr) }
+.board .panel,.board .strip { margin-bottom: 0 }
+.scorecard,.performance,.line-cards { overflow: hidden }
+.scorecard > h2 { padding: var(--pad) var(--pad) 0 }
+.brief {
+  display: flex; position: relative; align-items: center; justify-content: space-between;
+  background: linear-gradient(113deg,var(--night) 5%,var(--deep) 100%); color: var(--on-night);
+  isolation: isolate; overflow: hidden; gap: 20px; padding: 26px max(26px,2.4cqw);
+}
+.brief .optics {
+  position: absolute; z-index: -1; height: 125%; width: 48%; opacity: .7; right: 7%; top: -12%; color: var(--sea);
+  mask-image: linear-gradient(90deg,transparent 4%,black 58%,transparent 99%);
+}
+.kicker { color: var(--rail); letter-spacing: .13em; display: flex; gap: 12px }
+.kicker span { color: var(--sea) }
+.brief h2 { font-size: clamp(29px,3.05cqw,48px); font-weight: 450; letter-spacing: -.038em; line-height: 1.15; margin: 10px 0 }
+.brief h2 strong { font-weight: 650 }
+.brief-values { color: var(--rail); font-size: 14px }
+.brief-values span { padding-inline: 5px }
+.brief button { color: var(--on-night); background: var(--deep); border-color: var(--sea); white-space: nowrap }
+.brief button:hover { background: var(--night) }
+.brief button:focus-visible { outline-color: var(--on-night) }
+.indicators { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr) }
+.indicator {
+  display: flex; flex-direction: column; text-align: left; border: 0; border-radius: 0;
+  padding: clamp(18px,1.7cqw,28px) max(var(--pad),2.4cqw); position: relative;
+}
+.indicator + .indicator::before { content: ""; position: absolute; inset: 20% auto 20% 0; border-left: 1px solid var(--line) }
+.indicator:hover,.line-cards button:hover,.plants button:hover { background: var(--soft) }
+.indicator:focus-visible,.line-cards button:focus-visible { outline-offset: -3px }
+.metric-name { color: var(--muted); font-weight: 500; font-size: 13px }
+.metric-change { margin-top: auto; display: flex; gap: 6px; align-items: center; width: 100%; min-height: 24px; white-space: nowrap }
+.metric-change small { font-weight: 400 }
+.spark { height: 26px; width: 33%; max-width: 90px; margin-left: auto; color: var(--accent) }
+.up,.down { font-weight: 600; color: var(--positive) }
+.down { color: var(--amber) }
+.spread { display: grid; grid-template-columns: minmax(0,1.65fr) minmax(395px,1fr) }
+.trend,.plants { min-width: 0; display: flex; flex-direction: column; padding: var(--pad) }
+.plants { border-left: 1px solid var(--line) }
+.plants > .between:first-child,.trend > .between:first-child { min-height: 38px }
+.legend,.legend span,.plot-footer { display: flex; align-items: center }
+.legend { color: var(--muted); font-size: 13px; margin: 8px 0; flex-wrap: wrap; column-gap: 22px; row-gap: 4px }
+.legend span { gap: 6px }
+.legend b { color: var(--ink); font-weight: 600 }
+.legend span::before { content: ""; width: 16px; border-top: 2.5px solid var(--accent) }
+.legend span + span::before { border-top: 2px dashed var(--goal) }
+.plot {
+  position: relative; isolation: isolate; margin: 16px 0 32px 48px; display: flex;
+  height: clamp(152px,13cqw,216px); flex-grow: 1;
+}
+.plot svg { color: var(--accent); position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+.gridline { width: 100%; position: absolute; border-top: 1px solid var(--line); pointer-events: none }
+.gridline small { position: absolute; right: calc(100% + 10px); transform: translateY(-52%) }
+.plot .point { position: relative; flex: 1; background: transparent; padding: 0; border: none; border-radius: 0; min-width: 0 }
+.point small { position: absolute; inset: calc(100% + 9px) auto auto 50%; transform: translateX(-50%); font-weight: 400 }
+.point[data-active=true] small { color: var(--accent); font-weight: 650 }
+.cursor { position: absolute; top: 0; height: 100%; border-left: 1px dashed var(--muted); pointer-events: none }
+.cursor i { position: absolute; width: 9px; height: 9px; border: 2px solid var(--goal); background: var(--panel); transform: translate(-55%,-50%); border-radius: 50% }
+.cursor i + i { width: 12px; height: 12px; background: var(--accent); border-color: var(--panel); box-shadow: 0 0 0 4px var(--soft) }
+.plot-footer { margin-top: auto; padding-top: 12px; min-height: 48px }
+.inspect select { padding: 4px 8px; min-height: 33px; font-size: 12px }
+.plant-grid {
+  display: grid; grid-template-columns: 1fr 1fr 1.3fr 1fr; gap: 10px; align-items: center;
+  font-size: 13px; text-align: right; white-space: nowrap;
+}
+.plant-grid > :first-child { text-align: left }
+.plant-grid > :last-child { grid-column: 4 }
+.columns { color: var(--muted); font-size: 12px; padding: 9px 0; border-bottom: 1px solid var(--line) }
+button.plant-grid { padding: 12px 0; flex: 1; background: none; border-radius: 0; border: none; border-bottom: 1px solid var(--line) }
+.plant-grid b { font-weight: 600 }
+.totals { padding: 14px 0 4px }
+.balance { position: relative; height: 6px; background: var(--line); border-radius: 2px }
+.balance::after { position: absolute; content: ""; top: -4px; bottom: -4px; left: 50%; border-left: 1px solid var(--muted) }
+.balance i { position: absolute; top: 0; height: 100%; border-radius: 0 2px 2px 0; transition: width .22s var(--ease) }
+.balance [data-direction=right] { left: 50%; background: var(--positive) }
+.balance [data-direction=left] { right: 50%; background: var(--amber); border-radius: 2px 0 0 2px }
+.opportunity { display: flex; align-items: center; gap: 14px; padding: 16px var(--pad); border-top: 1px solid var(--line); background: var(--soft) }
+.opportunity svg { color: var(--accent); flex: none }
+.opportunity b { font-weight: 600 }
+.opportunity small { display: block; margin-top: 2px }
+.opportunity button { margin-left: auto; white-space: nowrap; color: var(--accent); border-color: var(--accent) }
+.section-heading { margin: 8px 0 12px }
+.section-heading h2 { font-size: 19px }
+.line-cards { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1px; background: var(--line) }
+.line-cards button { display: flex; text-align: left; align-items: center; gap: var(--gap); border: none; border-radius: 0; padding: 18px var(--pad) }
+.line-cards svg { width: 48px; height: 48px; flex: none; color: var(--accent); stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.line-cards button > span:last-child { align-self: flex-start; margin-left: auto; font-size: 17px; color: var(--muted) }
+.line-cards strong { display: block; font-size: 23px; letter-spacing: -.03em }
+.line-cards small { font-weight: 400; letter-spacing: normal }
+.line-cards small:first-child { font-weight: 600; font-size: 14px; color: var(--ink) }
+.line-cards b { display: block; color: var(--accent) }
+.strip { justify-content: space-between; gap: 4%; padding-block: 18px }
+.strip .chart { width: 38%; height: 60px }
+[data-density=compact] .indicator,[data-density=compact] .brief { padding-block: 16px }
+@container (max-width: 1060px) {
+  .spread { grid-template-columns: minmax(0,1.4fr) minmax(355px,1fr) }
+  .indicator { padding-inline: 18px }
+  .trend,.plants { padding: 18px }
+  .plant-grid { gap: 6px }
+  .line-cards button { gap: 12px }
+  .line-cards svg { width: 34px }
+  .brief .optics { right: 0 }
+}
+@container (max-width: 885px) {
+  .spread { grid-template-columns: minmax(0,1fr) }
+  .plants { border: none; border-top: 1px solid var(--line) }
+  .plant-grid { grid-template-columns: 1fr 1fr 2fr 1fr }
+  .line-cards { grid-template-columns: minmax(0,1fr) }
+  .brief .optics { right: -20px; opacity: .25 }
+  .spark { display: none }
+}
+@container (max-width: 700px) {
+  .indicators { grid-auto-flow: row; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1px; background: var(--line) }
+  .indicator + .indicator::before { display: none }
+  .indicators[data-count="1"] .indicator, .indicators[data-count="3"] .indicator:last-child { grid-column: span 2 }
+  .brief { flex-direction: column; align-items: flex-start; gap: 12px; padding: 22px }
+  .brief .optics { right: -14%; width: 75%; opacity: .18 }
+  .brief button { min-height: 36px }
+  .brief-values { font-size: 13px }
+  .strip { flex-wrap: wrap; gap: 12px }
+  .strip .chart { width: 100%; order: 3 }
+  .opportunity { flex-wrap: wrap; gap: 8px }
+  .opportunity button { margin: 4px 0 0 }
+  .opportunity svg { display: none }
+}
+@container (max-width: 560px) {
+  .trend,.plants,.indicator { padding: 14px }
+  .metric-name { font-size: 12px }
+  .metric-change,.metric-change small { font-size: 12px }
+  .indicator strong { font-size: clamp(21px,6.1cqw,26px) }
+  .brief { padding: 18px 16px }
+  .brief h2 { font-size: 27px; text-wrap: balance }
+  .brief-values span { padding: 0 }
+  .legend { column-gap: 12px; font-size: 12px }
+  .legend span::before { width: 12px }
+  .gridline small,.point small { font-size: 11px }
+  .plot:has(.point:nth-of-type(7)) .point:nth-of-type(even) small { display: none }
+  .plot { margin-left: 40px }
+  .plant-grid { grid-template-columns: 1fr 1fr 1fr 1fr; font-size: 12px }
+  .line-cards svg { display: none }
+  .line-cards button { padding: 14px }
+  .line-cards button > span:last-child { display: none }
+}
+@container (max-width: 388px) {
+  .plant-grid { grid-template-columns: 1fr 1fr .65fr 1fr }
+  .metric-name { min-height: 36px }
+  .plant-grid .balance { min-width: 20px }
+  .kicker { gap: 6px; font-size: 10px }
+}

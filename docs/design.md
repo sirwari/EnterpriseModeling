@@ -1,50 +1,19 @@
-# Design system — Haishoku Soukan palettes + micro-motion
+# Meridian design guide
 
-The studio's colour tokens come from the sibling palette library `haishoku-soukan-palettes` (378 palettes, Sanzo Wada Haishoku Soukan plates + editorial palettes, CC-BY-4.0 source attribution in that repo). Motion patterns follow `micro-motion` (spring easing via CSS `linear()`; reduced-motion fallbacks). Tokens are defined in `src/app/styles.css`; active accent is a workspace state field (`src/workspace/state.ts`) that the agent can change via `propose_appearance`.
+## Critique of 07952de
 
-## Themes
+The 1440 px Paper and Midnight captures made the hierarchy problem clear.
+The figures are correct, but reading the board requires piecing together
+the result from repeated labels and similarly weighted surfaces.
 
-Final pair, cool and contemporary with dark blue as a core role:
-
-| Theme | Palettes | Roles |
+| Area | Problem | Design response |
 | --- | --- | --- |
-| **Paper** (default) | `ao-shiro` + `wada-119` | paper Shiro `#ffffff` · ink Dark Tyrian Blue `#12354e` · accent Ao teal `#3a7d7b` · panel `#f5f8fa` |
-| **Midnight** | `wada-139` Salvia Blue & Deep Indigo | paper Deep Indigo `#051230` · panel `#0b1d44` · ink `#e9eef7` · accent Salvia Blue `#97acc8` |
-
-Shared rail tokens: night `#0b1d44`, rail accent Salvia Blue `#97acc8`, rail text `#e9eef7`, focus `#1a3160`.
-
-Status/support colours: positive `#1a7444` / midnight `#62c6bf` (wada-189), goal `#bb7125` / `#e0b740` (wada-325), error `#a62c37` / `#f06a4a` (wada-340).
-
-Accent ids: `teal` (default), `indigo` (`#1e4b8a` / `#9fb6ff`), `clay` (`#b06a2c` / `#f2b07a`).
-
-
-## Earlier / alternate themes
-
-| Theme | Palette | Roles |
-| --- | --- | --- |
-| **Paper** (default) | `kurenai-kon` · Crimson & Navy | paper Gofun `#f4eee0` · ink Kon `#1b2a4e` · accent Kurenai `#9a2a2a` · panel `#fbf6ea` |
-| **Midnight** | `daidai-kon` · Bitter Orange & Navy | paper Kon `#1b2a4e` · ink Gofun `#f4eee0` · accent Daidai `#f28c28` · panel `#22345c` |
-
-Shared rail tokens (both themes): night = Kon navy `#142747` (from `kon-kinari`), sea/rail-accent = Daidai `#f28c28`, rail text Gofun `#f4eee0`, focus `#243a63`.
-
-Status/support colours (Haishoku colours): positive `#1a7444` (wada-313) / midnight `#62c6bf` (wada-189 Glaucous Green); goal `#bb7125` Raw Sienna / midnight `#e0b740` (wada-325); amber `#9c5a1e` / `#f0b25e`; error `#a62c37` / `#f06a4a` (wada-340 Peach Red).
-
-## Accents
-
-| Accent id | Paper | Midnight | Source |
-| --- | --- | --- | --- |
-| `crimson` (default) | `#9a2a2a` Kurenai | `#f28c28` Daidai | kurenai-kon / daidai-kon |
-| `indigo` | `#2f4a8a` | `#9fb6ff` | Kon navy family |
-| `clay` | `#b06a2c` | `#f2b07a` | Raw Sienna family |
-
-## 3D scene
-
-`src/app/Production3D.tsx` uses the same cool palette family: labels `#eef5f7`, muted `#9fb6c6`, good `#62c6bf`, warning `#e0b740`, critical `#f06a4a`, accent/conveyor `#a5c8d1`, floor `#18415d`, grid `#1e4259` / `#12354e`.
-
-## Motion
-
-Spring `cubic-bezier(.2,.82,.22,1)` transitions; reveals, bars and tracks animate in; reduced-motion removes transitions/animations and pauses playback. Buttons use press-scale `.974`.
-
-## Changing the scheme
-
-Edit the token blocks at the top of `src/app/styles.css` (and the 3D colour constants). Keep to a named palette pair from `haishoku-soukan-palettes/data/palettes.json` so contrast ratios stay defensible (Paper ao-shiro: sumi-on-white 17.0, Ao-on-white 4.7; Midnight wada-119: light-on-tyrian 6.8).
+| Hierarchy | The overview title appears in the rail, breadcrumb and page heading. December's €1.04M revenue beat gets 12 px text under a chart. | Give the result the largest type, put the controls on one shared header and lead with period and entity. |
+| Type and rhythm | Many subtly different weights, tight tracking and 12 px notes make comparisons harder to scan. | Use tabular numerals, a short heading scale, sentence case and aligned columns. |
+| Surfaces | Four separate tinted, shadowed tiles, repeat arrows and badges, a callout, two more tiles and a dark forecast all compete. | Use a connected scorecard, one analytical spread, quiet dividers and a compact simulation section. |
+| Charts | The €14K Aalen miss is smaller than the plan marker. The trend repeats points and offers no lasting touch inspection. Station vectors look like time series. | Show deviations around zero with signed labels. Link month inspection to the plants. Distinguish time from categories. |
+| Navigation | The solid dark rail and repeated branding outweigh the page. Horizontal mobile navigation hides destinations. | Use a light rail in Paper, a compact active marker and an explicit mobile menu. |
+| Color | Ao on the old panel measures 4.48:1. Clay on white is 4.25:1. The plan line competes with warnings. | Separate interactive ink from decorative pigment, and distinguish plan with stroke pattern. |
+| Other views | Production mixes selection and execution. Finance buries the comparison. Models lead with technical IDs. Knowledge, intake, monitor setup and agent review read as unrelated forms. | Give each view a consistent toolbar, evidence hierarchy, units and clear next action. |
+| States and motion | A single loading block allows content to jump. Replaying entry motion on each updated number distracts from comparisons. | Reserve space, offer recovery in place and use restrained motion tied to interaction. |
+| Access | Many tiny controls, a long sequence of chart tab stops and table overflow require precise pointing or excessive tabbing. | Offer keyboard inspection, large touch controls, explicit focus and locally scrollable data regions. |

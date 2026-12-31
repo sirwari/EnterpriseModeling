@@ -1,15 +1,11 @@
-import { useId, useState } from "react";
 import type { Snapshot as Aster } from "../aster/snapshot.ts";
 import { metric, metricRows, type Snapshot } from "../core/metrics.ts";
 import { indicators, stationSelection, type Workspace } from "../workspace/state.ts";
+import { monthlyClose } from "../workspace/close.ts";
+import { Brief, Performance, amount, sign, variance, periodName } from "./Performance.tsx";
 import { Chart, delta, euro, integer, Monitor, percent } from "./shared.tsx";
 
 export type Change = (patch: Partial<Workspace>) => void;
-export const periodName = (period: string, short = false) => new Date(period + "-01T00:00Z")
-  .toLocaleDateString("en-GB", { month: short ? "short" : "long", year: short ? undefined : "numeric", timeZone: "UTC" });
-const amount = (value: number) => "€" + (value / 1e6).toFixed(2) + "M";
-const sign = (value: number) => value < 0 ? "−" : value > 0 ? "+" : "";
-const variance = (value: number) => sign(value) + euro(Math.abs(value));
 function series(data: Aster, id: string, months: string[]) {
   const values = data.metrics.find(m => m.id === id)!.values;
   return months.map(month => values[month]);
@@ -29,7 +25,7 @@ function Spark({ values }: { values: number[] }) {
 interface CloseProps { aster: Aster; months: string[]; change: Change }
 function Indicators({ aster, months, change, ids }: CloseProps & { ids: Workspace["indicators"] }) {
   return <div className="indicators" data-count={ids.length}>{ids.map(id => {
-    const title = indicators[id];
+    const title = id === "ebit" ? "Operating profit (EBIT)" : indicators[id];
     const rate = aster.metrics.find(m => m.id === id)!.unit === "%";
     const values = series(aster, id, months);
     const current = values.at(-1)!;
@@ -37,74 +33,14 @@ function Indicators({ aster, months, change, ids }: CloseProps & { ids: Workspac
     const diff = previous === undefined || (!rate && !previous) ? null :
       (current - previous) * 100 / (rate ? 1 : Math.abs(previous));
     return <button className="indicator" key={id} onClick={() => change({ route: "aster", metric: id })}>
-      <span>{title}<span aria-hidden="true">↗</span></span>
+      <span className="metric-name">{title}</span>
       <strong key={current}>{id === "output" || id === "shipped" ? integer(current) : rate ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
-      <span>{diff === null ? <small>{previous === undefined ? "First close" : "No comparison"}</small> : <span className={diff < 0 ? "down" : "up"}>
+      <span className="metric-change">{diff === null ? <small>{previous === undefined ? "First close" : "No comparison"}</small> : <span className={diff < 0 ? "down" : "up"}>
         {sign(diff) + Math.abs(diff).toFixed(1) + (rate ? " pp" : "%")}</span>}
+        {diff !== null && <small>vs {periodName(months.at(-2)!, true)}</small>}
         <Spark values={values} /></span>
     </button>;
   })}</div>;
-}
-
-function Revenue({ aster, months, change }: CloseProps) {
-  const gradient = useId();
-  const actual = series(aster, "revenue", months);
-  const plan = months.map(month => aster.plants.filter(p => p.period === month).reduce((sum, p) => sum + p.plan, 0));
-  const [hover, inspect] = useState<number>();
-  const index = hover ?? months.length - 1;
-  const period = months[index];
-  const extent = [...actual, ...plan];
-  const low = Math.floor(Math.min(...extent) / 1e6) - 1;
-  const step = Math.max(1, Math.ceil((Math.max(...extent) / 1e6 - low) / 4));
-  const x = (i: number) => months.length > 1 ? i / (months.length - 1) * 100 : 50;
-  const y = (v: number) => 100 - (v / 1e6 - low) * 25 / step;
-  const path = (rows: number[]) => "M" + rows.map((v, i) => x(i) + "," + y(v)).join(" L");
-  return <section className="panel trend">
-    <div className="between">
-      <h2>Revenue vs plan</h2>
-      <div className="legend"><span>Actual</span><span>Plan</span></div>
-    </div>
-    <div className="readout" aria-live="polite">
-      {periodName(period)} · <b>{amount(actual[index])}</b> <span className={actual[index] >= plan[index] ? "up" : "down"}>
-        {variance(actual[index] - plan[index])} vs plan</span>
-    </div>
-    <div className="plot" onMouseLeave={() => inspect(undefined)} onBlur={() => inspect(undefined)}>
-      {[0, 1, 2, 3, 4].map(t => <div className="gridline" style={{ bottom: t * 25 + "%" }} key={t}>
-        <small>€{low + step * t}M</small></div>)}
-      <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-          <stop stopColor="currentColor" stopOpacity=".22"/><stop offset="1" stopColor="currentColor" stopOpacity=".015"/>
-        </linearGradient></defs>
-        <path d={path(actual) + " V100 H0 Z"} fill={"url(#" + gradient + ")"} />
-        <path d={path(plan)} stroke="var(--goal)" strokeDasharray="5 5" strokeWidth="2" fill="none" />
-        <path d={path(actual)} stroke="currentColor" strokeWidth="3" strokeLinejoin="round" fill="none"/>
-      </svg>
-      {months.map((m, i) => <button key={m} className="point" data-active={index === i}
-        style={{ left: x(i) + "%", width: Math.min(12, 100 / months.length) + "%" }}
-        aria-label={periodName(m) + " revenue " + amount(actual[i]) + ", plan " + amount(plan[i]) + ". Open close"}
-        onClick={() => change({ month: m, route: "aster", metric: "revenue" })} onMouseEnter={() => inspect(i)} onFocus={() => inspect(i)}>
-        <i style={{ top: y(actual[i]) + "%" }} />
-        <small>{periodName(m, true)}</small>
-      </button>)}
-    </div>
-    <div className="between"><small>{months.length} monthly {months.length === 1 ? "close" : "closes"} · EUR</small>
-      <button className="link" onClick={() => change({ route: "wiki", page: "briefs/" + months.at(-1) })}>Board review →</button>
-    </div>
-  </section>;
-}
-
-function Plants({ aster, months, change }: CloseProps) {
-  const plants = aster.plants.filter(p => p.period === months.at(-1)).sort((a, b) => b.revenue - a.revenue);
-  const max = Math.max(...plants.flatMap(p => [p.revenue, p.plan])) * 1.05;
-  return <section className="panel plants">
-    <h2>Plant performance</h2>
-    <div className="readout">Revenue · variance to plan</div>
-    {plants.map(p => <button key={p.id} onClick={() => change({ route: "wiki", page: "plants/" + p.id.toLowerCase() })}>
-      <span>{p.name} <b>{amount(p.revenue)}</b> <strong className={p.revenue >= p.plan ? "up" : "down"}>{variance(p.revenue - p.plan)}</strong></span>
-      <span className="track"><i style={{ width: p.revenue / max * 100 + "%" }} /><em style={{ left: p.plan / max * 100 + "%" }} /></span>
-    </button>)}
-    <div className="between"><small>│ Plan marker</small><button className="link" onClick={() => change({ route: "aster" })}>Explore Aster →</button></div>
-  </section>;
 }
 
 function Recovery({ aster, months, change }: CloseProps) {
@@ -116,8 +52,11 @@ function Recovery({ aster, months, change }: CloseProps) {
   const station = recovery.stations.find(s => s.line === selection.asterLine && s.availability !==
     baseline.stations.find(b => b.station === s.station)?.availability);
   if (!station) return null;
-  return <section className="opportunity between">
-    <div><div className="eyebrow">Aster · {selection.asterLine} {station.stage}</div>
+  return <section className="opportunity">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 19h4c5 0 6-14 11-14h5m-4-4 4 4-4 4M2 5h4c2 0 3 2 4 4m4 6q1 4 4 4h4m-4-4 4 4-4 4"/>
+    </svg>
+    <div><b>{selection.asterLine} {station.stage}</b> ·
       <b>{delta(recovery.good - baseline.good)} good units</b> at {Math.round(station.availability * 100)}% availability
       <small>Modeled EBIT {variance(recovery.ebit - baseline.ebit)} before costs · no investment approval</small>
     </div>
@@ -161,13 +100,21 @@ export function Overview(props: BoardProps) {
   const { state, change, data, aster } = props;
   const months = aster?.months.filter(m => m <= state.month).slice(-12) ?? [];
   const monitors = state.registry.list().filter(m => !m.bundled && m.status === "active");
+  const first = state.panels.find(p => p === "performance" || p === "indicators");
+  const summary = aster && state.panels.includes("performance") &&
+    <Brief row={monthlyClose(aster, state.month)} change={change} />;
   return <div className="board">{state.panels.map(id => {
     switch (id) {
-      case "indicators": return aster && <Indicators key={id} ids={state.indicators} {...{ aster, months, change }} />;
-      case "performance": return aster && <div key={id} className="performance">
-        <Revenue key={state.month} {...{ aster, months, change }} /><Plants {...{ aster, months, change }} />
+      case "indicators": return aster && <section key={id} className="scorecard">
+        {first === id && summary}
+        {!summary && <h2>Aster Optics · {periodName(state.month)}</h2>}
+        <Indicators ids={state.indicators} {...{ aster, months, change }} />
+      </section>;
+      case "performance": return aster && <section key={id} className="performance">
+        {first === id && summary}
+        <Performance key={state.month} {...{ aster, months, change }} />
         <Recovery {...{ aster, months, change }} />
-      </div>;
+      </section>;
       case "production": return <Operations key={id} {...props} />;
       case "forecast": return <section key={id} className="strip">
         <div><div className="eyebrow">Independent cash forecast</div><h2>{euro(data.finance.series.cash.at(-1)!)} at month 24</h2></div>
