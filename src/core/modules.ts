@@ -80,6 +80,12 @@ export class ModuleRegistry {
       this.entries.set(manifest.id, { manifest, status: "active", bundled: true });
     }
   }
+  // Manifests and their binding arrays are frozen. Only lifecycle entries mutate.
+  fork() {
+    const next = new ModuleRegistry();
+    for (const [id, entry] of this.entries) next.entries.set(id, { ...entry });
+    return next;
+  }
   list() { return [...this.entries.values()].map(entry => ({ ...entry })); }
   active(id: string) {
     const entry = this.entries.get(id);

@@ -1,3 +1,6 @@
+import { parseContext } from "../src/workspace/context.ts";
+import { createWorkspaceAgent } from "../src/workspace/agent.ts";
+import type { Command } from "../src/workspace/state.ts";
 import { createAsterAgent } from "../src/aster/agent.ts";
 import { createFinanceAgent } from "../src/modules/finance/agent.ts";
 import { ModuleRegistry } from "../src/core/modules.ts";
@@ -31,6 +34,10 @@ async function parseRequest(req: IncomingMessage) {
   const sessionId: unknown = body.sessionId ?? randomUUID();
   if (typeof sessionId !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(sessionId)) throw new RequestError(400, "invalid session");
   const module: unknown = body.module ?? "production";
+  if (module === "workspace") {
+    try { return { message: body.message as string, sessionId, module, context: parseContext(body.context) }; }
+    catch { throw new RequestError(400, "invalid workspace context"); }
+  }
   if (module !== "production" && module !== "finance" && module !== "aster") throw new RequestError(400, "unknown module");
   return { message: body.message as string, sessionId, module };
 }
@@ -76,11 +83,15 @@ export function createApi(root: string, provider?: Provider) {
         return send(200, catalog);
       }
       if (req.method !== "POST" || (!stream && req.url !== "/api/agent")) return send(404, { error: "not found" });
-      const { sessionId, message, module } = await parseRequest(req);
-      // Aster is an isolated dataset reader. Never grant the Nordlicht simulator tools.
-      const binding = module === "aster" ? "aster" : modules.active(module).agent;
-      if (!binding) throw new RequestError(400, "no module agent");
-      const agent = binding === "aster" ? (aster ??= createAsterAgent(provider)) : agents[binding];
+      const { sessionId, message, module, context } = await parseRequest(req);
+      const analyst = () => aster ??= createAsterAgent(provider);
+      const agent = context ? createWorkspaceAgent(context, {
+        aster: () => analyst().registry,
+        production: () => agents.production.registry,
+        finance: () => agents.finance.registry,
+      }, provider) : module === "aster" ? analyst() : agents[modules.active(module).agent!];
+      if (!agent) throw new RequestError(400, "no module agent");
+      let workspace: { proposals: Command[]; incomplete: boolean } | undefined;
       const directory = module === "production" ? sessions : path.join(sessions, module);
       // Case-insensitive filesystems may alias session names.
       const lock = module + "/" + sessionId.toLowerCase();
@@ -130,6 +141,9 @@ export function createApi(root: string, provider?: Provider) {
         }
         const result = await agent.run(message, { history, onEvent: emit, signal: controller.signal });
         await pending;
+        if ("proposals" in result && Array.isArray(result.proposals) && "incomplete" in result && typeof result.incomplete === "boolean") {
+          workspace = { proposals: result.proposals, incomplete: result.incomplete };
+        }
         if (result.stopped !== "aborted") {
           const tmp = file + "." + runId;
           await fs.writeFile(tmp, JSON.stringify({ updatedAt: new Date().toISOString(), history: compactHistory(result.messages) }));
@@ -144,7 +158,7 @@ export function createApi(root: string, provider?: Provider) {
           durationMs: Date.now() - start, message: message.slice(0, 200), steps, stopped, usage, toolsUsed };
         await fs.appendFile(path.join(data, "runs.jsonl"), JSON.stringify(trace) + "\n");
       }
-      const envelope = { runId, sessionId, steps, usage, toolsUsed, stopped, reply, scenario };
+      const envelope = { runId, sessionId, steps, usage, toolsUsed, stopped, reply, scenario, ...workspace };
       if (stream) res.end(frame({ type: "done", ...envelope }));
       else send(200, envelope);
     } catch (error) {
