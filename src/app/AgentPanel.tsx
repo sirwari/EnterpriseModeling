@@ -94,7 +94,7 @@ export function AgentPanel({ notify, open, close, context, state, resources, com
   }
   const stale = pending && pending.before !== state;
   return <section id="agent" aria-label="Meridian agent" className="agent" hidden={!open}>
-    <div className="between">
+    <div className="between agent-title">
       <h2>Ask Meridian</h2>
       <button aria-label="Close agent" onClick={close}>✕</button>
     </div>
@@ -103,7 +103,7 @@ export function AgentPanel({ notify, open, close, context, state, resources, com
       <pre>{JSON.stringify(context, null, 2)}</pre>
     </details>
     <label htmlFor="request">Ask a question or change your workspace</label>
-    <textarea id="request" aria-label="Agent request" rows={3} ref={editor} value={message} maxLength={4000}
+    <textarea aria-keyshortcuts="Control+Enter Meta+Enter" id="request" aria-label="Agent request" rows={3} ref={editor} value={message} maxLength={4000}
       disabled={busy} onChange={e => setMessage(e.target.value)}
       onKeyDown={e => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") void run(); }}
       placeholder={suggestions[state.route]} />
@@ -112,12 +112,14 @@ export function AgentPanel({ notify, open, close, context, state, resources, com
       {busy ? <button onClick={() => active.current?.abort()}>Cancel</button>
         : <button className="primary" onClick={run} disabled={!message.trim() || !!pending}>Run with harness</button>}
     </div>
+    <small className="shortcut">⌘ or Ctrl + Enter to run · Esc to close</small>
     <div role="status">{busy && (trace.at(-1) || "Connecting…")}{receipt && <p className="receipt">{receipt}</p>}</div>
     {!!trace.length && <details className="trace"><summary>{trace.at(-1)}</summary><pre>{trace.join("\n")}</pre></details>}
     {error && <p role="alert">{error}</p>}
     {answer && <div role="status" className="answer">{answer}</div>}
     {pending && <section className="review" ref={reviewBox} tabIndex={-1} aria-label="Review changes">
       <h3>Review changes</h3>
+      <p>Approval applies this entire revision. You can undo it in this tab.</p>
       <ul>{pending.changes.map((item, i) => <li key={i}>{item}</li>)}</ul>
       {stale && <p role="alert">Workspace changed. Discard and request a new preview.</p>}
       <div className="tools">

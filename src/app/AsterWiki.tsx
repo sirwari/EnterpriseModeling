@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Concept } from "../aster/knowledge.ts";
 import { createSearch } from "../aster/retrieve.ts";
 import type { Snapshot } from "../aster/snapshot.ts";
-import { integer } from "./shared.tsx";
+import { DataTable, integer } from "./shared.tsx";
 
 // The lab uses headings, paragraphs, tables, lists and indented SQLite examples.
 // Links are resolved by the loader and shown as navigation below the body.
@@ -16,10 +16,10 @@ function Article({ page }: { page: Concept }) {
       if (block.startsWith("    ")) return <pre key={i}>{block.trim()}</pre>;
       if (block.startsWith("|")) {
         const [header, , ...rows] = block.split("\n").map(row => row.split("|").slice(1, -1).map(cell => cell.trim()));
-        return <div key={i} className="scroll"><table>
+        return <DataTable key={i} label={header.join(", ")}>
           <thead><tr>{header.map((cell, j) => <th key={j}>{cell}</th>)}</tr></thead>
           <tbody>{rows.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k}>{cell}</td>)}</tr>)}</tbody>
-        </table></div>;
+        </DataTable>;
       }
       return <p key={i}>{block}</p>;
     })}
@@ -53,7 +53,7 @@ export function AsterWiki({ data, id, select }: { data: Snapshot; id: string; se
         if (!e.target.checked && page.status !== "current") select(page.replacement ?? wiki.start[0]);
       }} /> Include lifecycle examples</label>
       <div className="page-list">{current.map(link)}</div>
-      {!current.length && <p>No current matches</p>}
+      {!current.length && <div role="status">No current matches. <button className="link" onClick={() => setQuery("")}>Clear search</button></div>}
       {archive.length > 0 && <><h3>Historical and draft</h3><div className="page-list">{archive.map(link)}</div></>}
       <details><summary>All current pages</summary><div className="page-list">{wiki.concepts.filter(p => p.status === "current").map(link)}</div></details>
     </section>

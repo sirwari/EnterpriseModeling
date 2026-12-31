@@ -5,7 +5,7 @@ import { watchPayload } from "../aster/watches.ts";
 import { asterWatchHtml } from "../microapps/asterWatch.ts";
 import { initialWorkspace, stationSelection, type Workspace } from "../workspace/state.ts";
 import { AsterWiki } from "./AsterWiki.tsx";
-import { Chart, delta, euro, Frame, integer, Kpi } from "./shared.tsx";
+import { DataTable, Chart, delta, euro, Frame, integer, Kpi } from "./shared.tsx";
 
 const money = (value: number) => value.toLocaleString("en-IE", { style: "currency", currency: "EUR" });
 const pct = (value: number) => (100 * value).toFixed(2) + "%";
@@ -54,12 +54,12 @@ function Close({ data, state, change, read }: View) {
     <div className="row wide">
       <section className="panel">
         <div className="between"><h2>Plant close</h2><button onClick={() => read("briefs/" + month)}>Board review →</button></div>
-        <table><thead><tr><th>Plant</th><th>Good</th><th>OEE</th><th>Revenue</th><th>vs plan</th></tr></thead>
+        <DataTable label="Plant results"><thead><tr><th>Plant</th><th>Good</th><th>OEE</th><th>Revenue</th><th>vs plan</th></tr></thead>
           <tbody>{data.plants.filter(p => p.period === month).map(p => <tr key={p.id}>
-            <td><button onClick={() => read("plants/" + p.id.toLowerCase())}>{p.name}</button></td>
+            <td><button className="link" onClick={() => read("plants/" + p.id.toLowerCase())}>{p.name}</button></td>
             <td>{integer(p.output)}</td><td>{pct(p.oee)}</td><td>{euro(p.revenue)}</td><td>{money(p.revenue - p.plan)}</td>
           </tr>)}</tbody>
-        </table>
+        </DataTable>
         <p>Line postings are in euro cents. Monthly controls can differ by up to €0.05 after rounding.</p>
       </section>
       <section className="panel">
@@ -78,7 +78,7 @@ function Close({ data, state, change, read }: View) {
         </select>
       </div>
       <p>{metric.formula} · {metric.owner} · {metric.grain} · {metric.cadence}</p>
-      <strong>{format(metric.values[month], metric.unit)}</strong>
+      <div className="readout"><strong>{format(metric.values[month], metric.unit)}</strong><small>{month}</small></div>
       {history.length > 1 && <Chart label={metric.name} data={history.map(m => metric.values[m])} />}
       <div className="between"><small>{history[0]} – {month}</small><button onClick={() => read(metric.evidence)}>Definition and sources →</button></div>
       <details><summary>Reproduce in SQLite</summary><pre>{metric.sql}</pre>
@@ -123,12 +123,12 @@ function Stations({ data, state, change, read }: View) {
         </select>
         <small>forma/{feed.file}</small>
       </div>
-      <table><thead><tr><th>Station</th><th>Availability</th><th>Performance</th><th>Effective units/h</th></tr></thead>
+      <DataTable label="Station readings"><thead><tr><th>Station</th><th>Availability</th><th>Performance</th><th>Effective units/h</th></tr></thead>
         <tbody>{feed.stations.filter(s => s.line === line).map(s => <tr key={s.station} className={lineResult.constraint === s.station ? "focus" : ""}>
-          <td><button onClick={() => read("stations/" + s.station.toLowerCase())}>{s.stage} · {s.station}</button></td>
+          <td><button className="link" onClick={() => read("stations/" + s.station.toLowerCase())}>{s.stage} · {s.station}</button></td>
           <td>{pct(s.availability)}</td><td>{pct(s.performance)}</td><td>{s.rate.toFixed(3)}</td>
         </tr>)}</tbody>
-      </table>
+      </DataTable>
       <p>Station pages describe the baseline and December service history. Financial outcomes come from the matching monthly or scenario rows.</p>
       <div className="tools">
         <button onClick={() => read("lines/" + line.toLowerCase())}>Read line history</button>
@@ -147,15 +147,17 @@ export function Aster({ data, state, change, ask }: { data: Snapshot; state?: Wo
   const tab = current.route === "executive" ? "aster" : current.route;
   return <>
     <div className="between switches">
-      <div className="tools">
+      <div className="segmented" role="group" aria-label="Aster views">
         <button aria-pressed={tab === "aster"} onClick={() => patch({ route: "aster" })}>Monthly close</button>
         <button aria-pressed={tab === "stations"} onClick={() => patch({ route: "stations" })}>Station feeds</button>
         <button aria-pressed={tab === "wiki"} onClick={() => patch({ route: "wiki" })}>Knowledge</button>
+      </div>
+      <div className="tools">
+        {tab === "aster" && <select aria-label="Reporting month" value={current.month} onChange={e => patch({ month: e.target.value })}>
+          {data.months.map(m => <option key={m}>{m}</option>)}
+        </select>}
         <button onClick={ask}>Ask Aster</button>
       </div>
-      {tab === "aster" && <select aria-label="Reporting month" value={current.month} onChange={e => patch({ month: e.target.value })}>
-        {data.months.map(m => <option key={m}>{m}</option>)}
-      </select>}
     </div>
     {tab === "aster" && <Close {...props} />}
     {tab === "stations" && <Stations {...props} />}

@@ -154,16 +154,14 @@ iframe { width: 100%; border: 0 }
 details { border-top: 1px solid var(--line); padding: 12px 0; overflow: auto }
 summary { cursor: pointer; font-weight: 550 }
 summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { outline-offset: -3px }
-.model h2 { margin-top: 8px }
 .metrics { grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 10px; padding: 12px; background: var(--paper); border-radius: 8px }
 .metrics b { display: block }
 .model { overflow-wrap: anywhere }
 .charts { margin: 16px 0 }
 .charts .chart { height: 50px }
-.drop { cursor: pointer; text-align: center; display: block; padding-block: 48px; border: 2px dashed var(--accent) }
+.drop { cursor: pointer; text-align: center; display: block; padding-block: 48px; border: 1.5px dashed var(--accent) }
 .drop:hover { background: var(--soft) }
 .drop input { max-width: 100% }
-.empty { text-align: center; margin: 36px auto }
 .wiki { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); align-items: start }
 .wiki label,.customize label { display: block; margin: 8px 0 }
 .page-list { display: grid; gap: 6px; margin: 12px 0; max-height: 390px; overflow: auto }
@@ -173,7 +171,6 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 .wiki .tools button { overflow-wrap: anywhere; max-width: 100% }
 .notice { padding: 12px 14px; border-radius: 8px; background: var(--warm); margin: 14px 0 }
 .notice button { margin-left: 8px }
-.scroll { overflow: auto }
 .panel select + iframe { margin-top: 16px }
 .loading { min-height: 140px; background: linear-gradient(110deg,var(--panel),var(--soft),var(--panel)) }
 .customize { position: relative; overflow: visible; border: 0; padding: 0 }
@@ -183,7 +180,7 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 
 /* Persistent workbench */
 .agent {
-  padding: 22px; background: var(--panel); border-left: 1px solid var(--line); animation: drawer .3s var(--ease);
+  background: var(--panel); border-left: 1px solid var(--line); animation: drawer .3s var(--ease);
   overscroll-behavior: contain; z-index: 6; overflow-wrap: anywhere;
 }
 .agent-scope { margin: 12px 0; font-size: 13px }
@@ -210,7 +207,7 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 }
 @media (max-width: 1120px) {
   .app.docked { grid-template-columns: var(--rail-size) minmax(0,1fr) }
-  .agent { position: fixed; padding: 16px; inset: 0 0 0 auto; width: min(394px,100%); box-shadow: 0 0 0 100vw #061b2544 }
+  .agent { position: fixed; inset: 0 0 0 auto; width: min(394px,100%); box-shadow: 0 0 0 100vw #061b2544 }
   body:has(.docked) { overflow: hidden }
 }
 @media (max-width: 950px) {
@@ -245,6 +242,7 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 }
 @container (max-width: 735px) {
   .board-tools { width: 100%; order: 2; justify-content: space-between }
+  .board-tools > select { max-width: calc(100% - 122px) }
   .board-tools .customize { margin-left: auto }
 }
 @container (max-width: 560px) {
@@ -267,4 +265,78 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 }
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
+}
+
+/* Domain workspaces */
+.simulator-tools { padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius) }
+.simulator-tools label { min-width: 154px; flex-grow: 1 }
+.simulator-tools .controls { max-width: 100% }
+.simulator-tools input { margin: 4px 0 0 }
+.plant .between strong { font-size: 17px; font-weight: 550; letter-spacing: -.01em }
+.playback button { background: var(--deep); border-color: var(--sea); color: var(--on-night) }
+.playback button:hover { border-color: var(--on-night) }
+.playback :focus-visible { outline-color: var(--sea) }
+.loading-plant { display: grid; place-items: center }
+.readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; font-size: 13px; margin-block: 10px 18px }
+.readout strong { font-size: clamp(24px, 2.65cqw, 36px); letter-spacing: -.035em; line-height: 1.2; font-weight: 600 }
+.scroll { min-width: 0; max-width: 100%; overflow: auto; margin-block: 10px; scrollbar-width: thin }
+.scroll:focus-visible { outline-offset: -2px }
+.scroll table { margin-top: 0 }
+.scroll td:has(.link) { padding-block: 5px }
+.scroll .link { text-align: left }
+.notice { border-left: 3px solid var(--amber) }
+input[type=range] { min-height: 24px }
+textarea::placeholder,.wiki input::placeholder { opacity: 1; color: var(--muted) }
+.preview { border-style: dashed; border-color: var(--edge) }
+.preview p { margin-bottom: 0 }
+.model h2,.wiki article h2 { font-size: 21px; margin: 0 0 5px }
+.model .metrics b { font-size: 16px; font-weight: 600 }
+.charts > :only-child { grid-column: 1 / -1 }
+.station-bars h3 { margin-top: 0 }
+.station-bars > div { display: grid; grid-template-columns: minmax(100px,1fr) 1.5fr 54px; gap: 12px; font-size: 13px; align-items: center; padding: 4px 0 }
+.station-bars .bar { width: 100%; border-radius: 2px; overflow: hidden }
+.station-bars b { text-align: right; font-weight: 600 }
+.drop svg { display: block; color: var(--accent); margin: 0 auto 10px }
+.drop b { font-size: 19px; font-weight: 600; letter-spacing: -.02em }
+.drop input::file-selector-button { background: var(--accent); color: var(--on-accent); padding: 10px 16px; border: 0; border-radius: 7px; cursor: pointer; margin-right: 10px }
+.wiki article { border-top: 1px solid var(--line); padding-top: var(--pad) }
+.wiki article p { max-width: 74ch; font-size: 15px }
+.wiki article h3 { margin-top: 24px }
+.wiki .between,.tools,section h2 { overflow-wrap: anywhere }
+.wiki .page-list { gap: 1px }
+.page-list button { border: none; background: transparent; padding-left: 10px; border-left: 3px solid transparent; border-radius: 0 6px 6px 0 }
+.page-list button:hover { background: var(--paper) }
+.page-list button[aria-pressed=true] { border-left-color: var(--accent); color: var(--accent); background: var(--soft); font-weight: 600 }
+.agent { --inset: 20px; padding: 0 var(--inset) var(--inset) }
+.agent-title { min-height: 72px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 1 }
+.agent-title h2 { font-size: 19px }
+.agent-title button { border: none }
+.agent .shortcut { display: block; margin-top: 8px; text-align: right }
+.agent textarea { line-height: 1.55; min-height: 108px }
+.agent .review { border: 1px solid var(--accent); scroll-margin-top: 90px }
+.review li { padding-block: 3px }
+.review p { color: var(--muted) }
+.review [role=alert] { color: var(--error) }
+@container (max-width: 1060px) {
+  .simulator-tools .controls { width: 100%; padding-top: 12px; border-top: 1px solid var(--line) }
+  .simulator-tools label { max-width: 300px }
+}
+@container (max-width: 560px) {
+  .simulator-tools { padding: 10px }
+  .segmented { width: 100% }
+  .segmented button { flex: 1; font-size: 12px; padding: 7px 4px; min-height: 40px }
+  .trend .segmented { width: auto }
+  .trend .segmented button { padding-inline: 8px }
+  .simulator-tools .controls > * { width: 100%; max-width: none }
+  .wiki article h2,.model h2 { font-size: 19px }
+  .drop { padding-block: 30px }
+  .plant > .between { padding-inline: 14px }
+  .plant .between strong { font-size: 15px }
+  input[type=range] { min-height: 32px }
+}
+@media (max-width: 560px) {
+  .agent { --inset: 16px }
+  .agent-title { min-height: 60px }
+  .agent button { min-height: 42px }
+  textarea,.wiki input[type=search] { font-size: 16px }
 }

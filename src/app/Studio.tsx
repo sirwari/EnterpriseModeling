@@ -4,7 +4,8 @@ import { metricRows, metrics, type Snapshot } from "../core/metrics.ts";
 import { createDefaultRegistry } from "../models/registry.ts";
 import type { ModelResult, ModelSpec } from "../models/types.ts";
 import { profile, type Profile } from "../modules/ingestion/profile.ts";
-import { Chart, Monitor, integer } from "./shared.tsx";
+import { GLASSES_LINE, MICROSCOPE_LINE } from "../model/optics/simulator.ts";
+import { DataTable, Chart, Monitor, integer, percent } from "./shared.tsx";
 
 const example = {
   schema: "module/1", id: "board-monitor", name: "Board monitor", version: "1.0.0",
@@ -26,9 +27,10 @@ export function Studio({ registry: source, data, commit }: { registry: ModuleReg
   return <>
     <div className="row">
       <section className="panel">
+        <div className="eyebrow">01 · Manifest</div>
         <h2>Import a monitor</h2>
         <p>Paste a module/1 manifest. Preview its bindings before enabling the monitor for this page session.</p>
-        <textarea rows={18} aria-label="Manifest JSON" className="code" value={draft} onChange={e => setDraft(e.target.value)} />
+        <textarea rows={18} aria-label="Manifest JSON" className="code" spellCheck={false} value={draft} onChange={e => { setError(""); setDraft(e.target.value); }} />
         <button className="primary" onClick={() => {
           try { edit(copy => copy.propose(JSON.parse(draft))); setError(""); }
           catch (e) { setError(String(e)); }
@@ -36,8 +38,14 @@ export function Studio({ registry: source, data, commit }: { registry: ModuleReg
         {error && <p role="alert">{error}</p>}
       </section>
       <div>
+        {!entries.some(e => !e.bundled) && <section className="panel preview">
+          <div className="eyebrow">02 · Review</div>
+          <h2>Check metric access</h2>
+          <p>Validate the example to see which models and metrics it reads. Only approved monitors receive data.</p>
+        </section>}
         {entries.filter(e => !e.bundled).map(({ manifest: m, status }) =>
           <section className="panel" key={m.id}>
+            <div className="eyebrow">02 · {status === "proposed" ? "Review" : "Manage"}</div>
             <div className="between"><h2>{m.name}</h2><span className="badge">{status}</span></div>
             <p>{m.id} · {m.dataScopes.join(" + ")} · read only</p>
             {status === "active" && <Monitor rows={metricRows(registry.active(m.id).metrics, data)} />}
@@ -63,6 +71,26 @@ export function Studio({ registry: source, data, commit }: { registry: ModuleReg
       </div>
     </div>
   </>;
+}
+
+function Series({ spec, name, values }: { spec: ModelSpec; name: string; values: number[] }) {
+  const stations = spec.id === "optics-flow" ? GLASSES_LINE.stations :
+    spec.id === "optics-jobshop" ? MICROSCOPE_LINE.stations : null;
+  if (stations && spec.seriesAxis === "station") {
+    return <div className="station-bars"><h3>{name}</h3>
+      {values.map((value, i) => <div key={i}>
+        <span>{stations[i]?.name ?? i + 1}</span>
+        <span className="bar"><i style={{ transform: "scaleX(" + value + ")" }} /></span>
+        <b>{percent(value)}</b>
+      </div>)}
+    </div>;
+  }
+  if (spec.seriesAxis === "station") {
+    return <DataTable label={name}><thead><tr><th>Station</th><th>{name}</th></tr></thead>
+      <tbody>{values.map((value, i) => <tr key={i}><td>{i + 1}</td><td>{value}</td></tr>)}</tbody>
+    </DataTable>;
+  }
+  return <div><small>{name} · {spec.timeBase}</small><Chart data={values} label={name} /></div>;
 }
 
 type Card = { spec: ModelSpec; result: ModelResult | null; error: string | null };
@@ -107,16 +135,16 @@ export function ModelList({ cards, notice, retry, selected, select }: ReturnType
         {notice.startsWith("Showing") && <button onClick={retry}>Retry</button>}</div>}
     </div>
     <div className={selected ? "single" : "row"}>{cards.filter(c => !selected || c.spec.id === selected).map(({ spec, result, error }) => <section key={spec.id + spec.version} className="panel model">
+      <h2>{spec.title}</h2>
       <small>{spec.id} · v{spec.version} · {integer(spec.horizon)} {spec.timeBase}s</small>
-      <h2>{spec.title}</h2><p>{spec.description}</p>
+      <p>{spec.description}</p>
       {error && <p role="alert">{error}</p>}
       {result && <>
         <div className="metrics">{Object.entries(result.summary).map(([name, value]) => <div key={name}>
-          <small>{name}</small><b>{typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 3 }) : value}</b>
+          <small>{[name, spec.outputs.find(o => o.id === name)?.unit].filter(Boolean).join(" · ")}</small><b>{typeof value === "number" ? value.toLocaleString("en-US", { maximumFractionDigits: 3 }) : value}</b>
         </div>)}</div>
-        <div className="charts">{Object.entries(result.series).map(([name, values]) => <div key={name}>
-          <small>{name} · {spec.seriesAxis ?? spec.timeBase}</small><Chart data={values} label={name} />
-        </div>)}</div>
+        <div className="charts">{Object.entries(result.series).map(([name, values]) =>
+          <Series key={name} {...{ spec, name, values }} />)}</div>
       </>}
       <details><summary>Inputs and invariants</summary>
         {spec.params.map(p => <p key={p.name}>{p.name} · {String(p.default)} {p.unit}</p>)}
@@ -148,23 +176,27 @@ export function Inbox({ items, update }: { items: Review[]; update: (items: Revi
     <label className="drop" onDragOver={e => e.preventDefault()} onDrop={e => {
       e.preventDefault(); void inspect(e.dataTransfer.files);
     }}>
-      <b>{busy ? "Profiling…" : "Drop files here or choose files"}</b>
+      <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M12 16V3m-6 6 6-6 6 6M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+      </svg>
+      <b role="status">{busy ? "Profiling…" : "Drop files here or choose files"}</b>
       <p>CSV, TSV or flat JSON · 1 MB each · processed in this browser</p>
       <input type="file" multiple accept=".csv,.tsv,.json" disabled={busy}
         onChange={e => { void inspect(e.target.files); e.target.value = ""; }} />
     </label>
     <p>Only profiles stay in memory. Sensitive-field flags are heuristic. Review before sharing. No upload or knowledge write.</p>
-    {!items.length && <section className="panel empty"><h2>Review queue is empty</h2><p>Choose a file to inspect missing fields, possible personal data and duplicates.</p></section>}
+    <div className="between section-heading"><h2>Review queue</h2><small>{items.length} {items.length === 1 ? "file" : "files"}</small></div>
+    {!items.length && <p>Choose a file to inspect missing fields, possible personal data and duplicates.</p>}
     {items.map(({ name, result, error }, i) => <section className="panel" key={i}>
       <div className="between"><h2>{name}</h2><button disabled={busy} onClick={() => update(items.filter((_, n) => n !== i))}>Remove</button></div>
       {error && <p role="alert">Quarantined · {error}</p>}
       {result && <>
         <p>Needs review · {result.rows} rows · {result.duplicates} duplicate rows</p>
-        <table><thead><tr><th>Field</th><th>Type</th><th>Missing</th><th>Review</th></tr></thead>
+        <DataTable label="File profile"><thead><tr><th>Field</th><th>Type</th><th>Missing</th><th>Review</th></tr></thead>
           <tbody>{result.columns.map(c => <tr key={c.name}>
-            <td>{c.name}</td><td>{c.numeric ? "Numeric" : "Text / mixed"}</td><td>{c.missing}</td><td>{c.sensitive ? "Possible PII" : "—"}</td>
+            <td>{c.name}</td><td>{c.numeric ? "Numeric" : "Text / mixed"}</td><td>{c.missing}</td><td>{c.sensitive ? <b className="down">Possible PII</b> : "—"}</td>
           </tr>)}</tbody>
-        </table>
+        </DataTable>
       </>}
     </section>)}
   </>;

@@ -8,7 +8,7 @@ import { initialWorkspace, panels, type Workspace, type Route } from "../workspa
 import { workspaceContext } from "../workspace/context.ts";
 import { periodName } from "./Performance.tsx";
 import { Overview, type Change } from "./Overview.tsx";
-import { Monitor, integer, percent, delta } from "./shared.tsx";
+import { DataTable, Monitor, integer, percent, delta } from "./shared.tsx";
 import { AgentPanel } from "./AgentPanel.tsx";
 import { Finance } from "./Finance.tsx";
 import { ModelList, Studio, Inbox, useModels, type Review } from "./Studio.tsx";
@@ -32,18 +32,18 @@ function StationTable({ data: { flow, shop }, line }: { data: Snapshot; line: "a
   return <section className="panel">
     <h2>{line === "a" ? "Klarblick eyeglasses" : "Lumina microscopes"}</h2>
     {line === "a" ? (
-        <table><thead><tr><th>Station</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th></tr></thead>
+        <DataTable label="Flow station performance"><thead><tr><th>Station</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th></tr></thead>
           <tbody>{flow.stations.map(s => <tr key={s.id} className={s.id === flow.bottleneck ? "focus" : ""}>
             <td>{s.name}</td><td>{percent(s.availability)}</td><td>{percent(s.performance)}</td><td>{percent(s.quality)}</td><td><b>{percent(s.oee)}</b></td>
           </tr>)}</tbody>
-        </table>
+        </DataTable>
     ) : <>
-        <table><thead><tr><th>Station</th><th>Utilization</th><th>Avg queue</th><th>Ops</th></tr></thead>
+        <DataTable label="Workshop station performance"><thead><tr><th>Station</th><th>Utilization</th><th>Avg queue</th><th>Ops</th></tr></thead>
           <tbody>{shop.stations.map(s => <tr key={s.id}>
             <td>{s.name}</td><td><span className="bar"><i style={{ transform: "scaleX(" + s.utilization + ")" }} /></span>{percent(s.utilization)}</td>
             <td>{s.queueAvg.toFixed(1)}</td><td>{s.completed}</td>
           </tr>)}</tbody>
-        </table>
+        </DataTable>
         <p>{shop.arrived} arrivals · {shop.reworkOps} rework loops · {shop.wip} in progress</p>
     </>}
   </section>;
@@ -219,7 +219,7 @@ export default function App() {
         {overview && <Overview state={state} aster={aster.data} data={data} baseline={{ flow: baseFlow, shop: baseShop }} change={change}/>}
         {tab === "production" && <>
           <div className="between switches simulator-tools">
-            <div className="segmented">
+            <div className="segmented" role="group" aria-label="Production line">
               <button aria-pressed={line === "a"} onClick={() => change({ line: "a" })}>Line A · Eyeglasses</button>
               <button aria-pressed={line === "b"} onClick={() => change({ line: "b" })}>Line B · Microscopes</button>
             </div>
@@ -231,7 +231,7 @@ export default function App() {
                 : shop.completedUnits + " orders · " + delta(shop.completedUnits - baseShop.completedUnits) + " vs baseline · " + integer(shop.avgCycleMin) + " min cycle"}</strong>
               <span>{line === "a" ? "Bottleneck · " + flow.bottleneck : shop.wip + " in progress"}</span>
             </div>
-            <Suspense fallback={<div className="stage">Loading plant…</div>}><Production3D line={line} flow={flow} shop={shop} /></Suspense>
+            <Suspense fallback={<div className="stage loading-plant" role="status">Loading plant…</div>}><Production3D line={line} flow={flow} shop={shop} /></Suspense>
           </div>
           <div className="row wide">
             <StationTable data={data} line={line} />

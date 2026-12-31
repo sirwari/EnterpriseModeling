@@ -33,3 +33,19 @@ it("limits inbound messages to known microapp shapes", () => {
     expect(isMicroappMessage({ type })).toBe(false);
   }
 });
+
+it("labels categorical station readings and keeps financial time series separate", () => {
+  const models = renderToStaticMarkup(createElement(Models));
+  expect(models.match(/class="station-bars"/g)).toHaveLength(2);
+  expect(models).toContain("stationUtilization");
+  expect(models).toContain("stationOee");
+  expect(models).toContain(simulateFlowLine().stations[0].name);
+  expect(models).toContain(simulateJobShop().stations[0].name);
+  expect(models).not.toContain('aria-label="stationOee, first');
+  const finance = renderToStaticMarkup(createElement(Finance, {
+    params: financeDefaults, change: () => {}, result: forecast(), ids: new ModuleRegistry().active("finance").metrics,
+  }));
+  expect(finance).toContain("Closing cash by month compared with baseline");
+  expect(finance).toContain('role="region" aria-label="Monthly ledger in euros"');
+  expect(finance).toContain('role="region" aria-label="Month 24 balances in euros"');
+});

@@ -112,3 +112,20 @@ it("fails closed on offline, conflict and interrupted streams", async () => {
   const truncated = 'data: {"type":"tool_start","name":"propose_navigate"}\n\n';
   await expect(request(new Response(truncated, { headers: { "content-type": "text/event-stream" } }))).rejects.toThrow("interrupted");
 });
+
+it("keeps a single board brief and chart tab stop when panels move or disappear", () => {
+  const render = (panels: typeof state.panels) => renderToStaticMarkup(createElement(Overview, {
+    data, baseline: data, state: { ...state, panels }, aster: resources.aster, change: noop,
+  }));
+  for (const panels of [state.panels, [...state.panels].reverse(), ["performance"] as const]) {
+    const html = render([...panels]);
+    expect(html.match(/Monthly revenue close/g)).toHaveLength(1);
+    expect(html.match(/class="point"/g)).toHaveLength(12);
+    expect(html.match(/class="point"[^>]+tabindex="0"/gi)).toHaveLength(1);
+    expect(html).toContain('aria-label="Inspect month"');
+    expect(html).toContain("€1.04M");
+    expect(html).toContain("−€13.95K");
+  }
+  expect(render(["indicators"])).not.toContain("Monthly revenue close");
+  expect(render(["production"])).not.toContain("Aster Optics");
+});

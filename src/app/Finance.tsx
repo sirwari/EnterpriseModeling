@@ -2,7 +2,7 @@ import { financeDefaults } from "../workspace/state.ts";
 import { metric } from "../core/metrics.ts";
 import { forecast, type Assumptions } from "../modules/finance/scenario.ts";
 import type { ModelResult } from "../models/types.ts";
-import { Chart, Kpi, euro, integer } from "./shared.tsx";
+import { DataTable, Chart, Kpi, euro, integer } from "./shared.tsx";
 
 export { financeDefaults };
 
@@ -17,8 +17,14 @@ export function Finance({ params, change, result, ids }: {
       value={euro(result.series[m.output].at(-1)!)} note={"M24 · target " + euro(m.target)} />)}</div>
     <div className="row wide">
       <section className="panel">
-        <div className="between"><h2>Closing cash</h2><b>{difference > 0 && "+"}{euro(difference)} vs baseline</b></div>
-        <p>Monthly balance · dashed line shows baseline</p>
+        <h2>Closing cash · month 24</h2>
+        <div className="readout">
+          <strong>{euro(result.series.cash.at(-1)!)}</strong>
+          <span className={difference ? difference > 0 ? "up" : "down" : undefined}>
+            {difference > 0 && "+"}{euro(difference)} vs baseline
+          </span>
+        </div>
+        <div className="legend"><span>Forecast</span><span>Baseline <b>{euro(baseline.series.cash.at(-1)!)}</b></span></div>
         <Chart data={result.series.cash} baseline={baseline.series.cash} label="Closing cash by month compared with baseline" />
         <div className="between"><small>M01 · {euro(result.series.cash[0])}</small><small>M24 · {euro(result.series.cash.at(-1)!)}</small></div>
       </section>
@@ -41,19 +47,19 @@ export function Finance({ params, change, result, ids }: {
           <small>{m.id} · {m.grain} · {m.owner} · {m.source} / {m.output} · target ≥ {euro(m.target)}</small>
         </details>)}
         <details><summary>Monthly ledger · EUR</summary>
-          <table><thead><tr><th>Month</th>{contracts.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
+          <DataTable label="Monthly ledger in euros"><thead><tr><th>Month</th>{contracts.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
             <tbody>{result.series.cash.map((_, i) => <tr key={i}><td>{i + 1}</td>
               {contracts.map(m => <td key={m.id}>{integer(result.series[m.output][i])}</td>)}
             </tr>)}</tbody>
-          </table>
+          </DataTable>
         </details>
       </section>
       <section className="panel"><h2>Cash bridge</h2><p>Month 24 balances · compared with baseline</p>
-        <table><thead><tr><th>Balance</th><th>Baseline</th><th>Forecast</th></tr></thead>
+        <DataTable label="Month 24 balances in euros"><thead><tr><th>Balance</th><th>Baseline</th><th>Forecast</th></tr></thead>
           <tbody>{contracts.map(m => <tr key={m.id}><td>{m.name}</td>
             <td>{euro(baseline.series[m.output].at(-1)!)}</td><td>{euro(result.series[m.output].at(-1)!)}</td>
           </tr>)}</tbody>
-        </table>
+        </DataTable>
       </section>
     </div>
   </>;
