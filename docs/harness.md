@@ -108,7 +108,7 @@ partially executed tool automatically.
 
 
 POST /api/agent accepts application/json up to 32 KiB. Supply a message and
-optionally module (production, finance or aster) and sessionId (8–64 alphanumerics
+optionally module (production, finance, aster or workspace) and sessionId (8–64 alphanumerics
 or hyphens). The streaming route adds /stream and emits SSE data frames,
 ending in done or error. Tool result bodies are omitted from the stream.
 Overlapping requests for one module and session return 409. A client disconnect
@@ -120,3 +120,29 @@ retained by complete user turn. data/events.jsonl omits prompts, arguments and
 tool results. data/runs.jsonl includes the first 200 message characters.
 Session files contain actual content. Treat all local logs as sensitive.
 The API has no multi-user authentication, automatic log rotation or replay.
+
+
+## Global workspace agent
+
+The shell uses module workspace with a validated context on every turn.
+Both JSON and SSE routes accept this module. The session folder is
+data/sessions/workspace and one session follows route changes. Module-specific
+clients retain their existing API and separate histories.
+
+| Route | Additional read tools |
+| --- | --- |
+| executive | Aster, production and finance |
+| aster, stations, wiki | Aster |
+| production | Nordlicht production |
+| finance | Independent cash cycle |
+| models, ingestion, studio | Visible context only |
+
+All routes offer propose_navigate, propose_appearance, propose_board,
+propose_indicators, propose_production, propose_forecast, propose_close,
+propose_stations and propose_monitor. The read risk class covers calculation
+of a proposed diff only. There is no tool to approve or execute a revision.
+The final response includes proposals and incomplete. The dock ignores
+scenario fields and free text for mutation. The host independently validates
+and reviews each batch as described in [Workspace controls](workspace.md).
+Only the operator can apply changes. Server traces record tool activity,
+while browser approval and undo receipts live in memory.

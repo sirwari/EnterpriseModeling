@@ -1,6 +1,6 @@
 # AGENTS.md — Enterprise Modeling Suite (working name: Meridian)
 
-Instructions for coding agents (Claude Code, Codex, Antigravity, ...) continuing this project. Read this first, then `docs/harness.md` and `docs/model-builder.md`.
+Instructions for coding agents (Claude Code, Codex, Antigravity, ...) continuing this project. Read this first, then `docs/harness.md`, `docs/model-builder.md` and `docs/workspace.md`.
 
 ## Vision
 
@@ -73,8 +73,15 @@ Use Node 26 and npm for the complete development workflow. The package floor is 
 
 - `src/harness/` contains the JSON-schema subset, tool registry, provider adapters, loop, turn compaction and trusted-workspace tools. Read is the default approval class. Writes, execution and network need a policy. Result contracts are optional. Workspace tools reject symlink components and accept exact commands. Never treat these controls as OS isolation.
 - DeepSeek uses low reasoning effort by default, 8192 output tokens, a 120-second request timeout and retries for transient errors. The loop retains canonical argument comparison, repeat guidance, limits of three identical calls, six consecutive calls to one tool and 40 total calls, explicit truncated-argument recovery, usage accounting and cancellation. The default total token budget is checked between responses.
-- `server/api.ts` serves JSON and SSE on POST /api/agent and /api/agent/stream. Requests take message, optional sessionId and module (production by default, finance or aster). Sessions persist whole turns up to 30 messages and 48k characters in data/sessions, with finance and aster in separate subdirectories. The UI remembers the module's session ID. data/runs.jsonl retains summary traces including prompt prefixes. data/events.jsonl stores step and tool receipts keyed by run ID. Keep data local and ignored.
+- `server/api.ts` serves JSON and SSE on POST /api/agent and /api/agent/stream. Requests take message, optional sessionId and module (production by default, finance, aster or workspace). Sessions persist whole turns up to 30 messages and 48k characters in data/sessions, with separate subdirectories for finance, aster and workspace. The UI remembers the module's session ID. data/runs.jsonl retains summary traces including prompt prefixes. data/events.jsonl stores step and tool receipts keyed by run ID. Keep data local and ignored.
 - GET /api/models serves validated specs and default runs. Installed packages are trusted application code. The API caches the catalogue until restart.
+
+### Shared workspace
+
+- `src/workspace/` defines view context, nine proposal tools, browser validation, SSE handling and undo. Ask Meridian stays mounted across views. Command K or Control K opens the dock. A single workspace session follows route changes. Existing module endpoints remain separate.
+- Executive overview combines the Aster monthly close, revenue versus plant plans, December recovery, Nordlicht line drill-downs, independent forecast and optional monitors. Keep entity IDs, simulator inputs, selected panels and theme in shell state. Reuse shared token roles in frames and honor reduced motion.
+- Server tools can draft up to eight changes in a completed turn. Only explicit browser review can commit the resulting revision. Reject stale or invalid batches. Never act on assistant prose or implicit scenario results. Monitor installation uses exact metric bindings, an isolated registry fork and the fixed renderer. Keep the last 20 agent revisions for page-local undo.
+- Only share bounded, typed context. Never include dropped files, filenames, draft manifests, secrets or answer keys. The local API is unauthenticated. Route-based tool selection is not access control. See [docs/workspace.md](docs/workspace.md) for scopes and verification.
 
 ### Aster data and knowledge
 
@@ -106,11 +113,11 @@ npm run eval:aster
 npm run verify
 ```
 
-The offline check covers the app, server, models and scripts with strict tsc, 56 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
+The offline check covers the app, server, models and scripts with strict tsc, 68 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
 
 ## Remaining roadmap
 
-1. **Harness and generation** — persisted review state, resumable checkpoints, redaction and retention policy, model revisions and rollback, evaluator diversity, diagram input, stronger isolation and independently authored invariants. Generalize beyond the fixed monitor renderer.
+1. **Harness and generation** — durable workspace receipts and review state, resumable checkpoints, redaction and retention policy, model revisions and rollback, evaluator diversity, diagram input, stronger isolation and independently authored invariants. Generalize beyond the fixed monitor renderer.
 2. **Modules** — versioned installation, durable approvals and session history UI. Extend the manifest policy to additional reviewed UI bundles and capability grants. Keep arbitrary imports out of the host.
 3. **Ingestion** — dedicated agent harness, immutable artifact store, audit trail, classification, routing, confidence gates, persistent review decisions and parsers for xlsx, parquet, PDF and email.
 4. **Knowledge and domains** — generalize the Aster reader into reviewed OKF import/export, editable wiki, ontology, lineage and verified links between production and financial models. Expand into Quality, Supply Chain, Workforce, Innovation, IT Operations and Strategy. Generate complete module scaffolds through review.

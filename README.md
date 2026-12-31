@@ -14,16 +14,26 @@ npm run dev
 
 Open [the studio](http://127.0.0.1:5173). To load installed model packages and use agents, run `npm run agent` in another terminal. Vite proxies `/api` to loopback port 8791. Restart the API after changing server code or promoting models. Changing `AGENT_PORT` also requires updating the proxy target.
 
-The API reads the DeepSeek key from `DEEPSEEK_API_KEY` or `~/.openclaw/secrets/deepseek.key` only when needed. Optional overrides are `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` and `DEEPSEEK_EFFORT`. No provider is needed for the offline tests or manual scenarios. Agent requests send the prompt, retained history and tool observations to the provider. Use only synthetic data. This demo has no authentication or tenant boundary.
+The API reads the DeepSeek key from `DEEPSEEK_API_KEY` or `~/.openclaw/secrets/deepseek.key` only when needed. Optional overrides are `DEEPSEEK_MODEL`, `DEEPSEEK_BASE_URL` and `DEEPSEEK_EFFORT`. No provider is needed for the offline tests or manual scenarios. Agent requests send the prompt, view context, retained history and tool observations to the provider. Use only synthetic data. This demo has no authentication or tenant boundary.
+
+## Ask Meridian
+
+Open the global dock with **Ask Meridian**, **⌘ K** or **Ctrl K** from any
+view. Try “Move production to the top and use a compact indigo layout” or
+“Build a closing cash and OEE monitor.” Review the proposed changes, then
+approve, discard or undo. Local actions work without the API. Restart any
+older agent server for the workspace endpoint. See the [workspace guide](docs/workspace.md)
+for tools, context sharing and review limits.
 
 ## Explore the studio
 
 | View | Try it |
 | --- | --- |
-| Executive overview | Open the Aster monthly close or inspect the independent Nordlicht 30-day simulation. |
+| Executive overview | Choose a close, drill into a revenue point or plant, review the December recovery case and open a Nordlicht line. |
 | Aster Optics | Read a board review, follow evidence, switch Forma watches and compare AA-02 recovery with extended recovery in December 2026. Scenario gains exclude investment costs. |
+| Knowledge wiki | Search the linked Aster evidence and optionally include lifecycle examples. |
 | Production | Apply 90% coating availability to change output from 50,776 to 52,390. On Line B, use three alignment servers, pause playback and inspect daily queues. Each scenario starts from baseline. |
-| Financial insight | Change collection days and growth. Compare the 24-month cash path to baseline and inspect the ledger and contracts. The finance agent compares explicit assumptions independently of the sliders. |
+| Financial insight | Change collection days and growth. Compare the 24-month cash path to baseline and inspect the ledger and contracts. An approved forecast proposal updates the sliders and the ledger. |
 | Ingestion | Drop CSV, TSV or flat JSON up to 1 MB per file. Profiles, duplicate counts and possible PII flags stay in browser memory. No upload or knowledge write occurs. |
 | Models | Inspect default runs, parameters and invariants. The local API adds installed packages such as the sales funnel to the three built-ins. |
 | Tool studio | Validate the sample manifest, check its scope and approve the monitor. Disable or reactivate it during this page session. |

@@ -38,6 +38,7 @@ Data ingestion & validation  (separate module, own agent)
 | Path | Responsibility |
 | --- | --- |
 | src/aster/, fixtures/aster/ | Trusted OKF loader, in-memory SQLite, search, agent and Forma snapshot |
+| src/workspace/ | Cross-view context, scoped proposal tools, SSE reader, reviewed state transitions and undo |
 | src/core/ | Module manifests, scope validation, lifecycle, metric catalogue |
 | src/harness/ | Tool policy, schema validation, providers, loop, history, workspace |
 | src/model/optics/ | Seeded flow and workshop kernels |
@@ -68,3 +69,14 @@ privileged view. Imported modules are read-only metric monitors. Tool studio
 validates before preview, asks for approval to activate, and allows disabling
 or re-enabling a monitor in memory. Imports cannot load scripts or URLs.
 Frames receive only the selected metrics and theme via forma messages.
+
+
+## Interactive workspace
+
+The [global dock](workspace.md) stays mounted outside the route switch.
+App owns the active view and simulator selections. The API supplies typed
+drafts. The browser validates against its current resources, previews an
+isolated revision and publishes it only after explicit approval. Monitor
+installs fork the registry, sharing frozen manifests and copying lifecycle
+state. The operator can undo a batch without removing unrelated installations.
+The browser state and review history last for the page session.

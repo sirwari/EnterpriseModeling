@@ -22,7 +22,7 @@ No external download, Python installation or API key is needed for them.
    inspect sources. Enable lifecycle examples to investigate a retired rule,
    expired estimate or draft objective. Only current pages support present
    facts. The owner field is descriptive. No human sign-offs are asserted.
-5. With the optional agent server, try **Ask Aster** with “Why does the AA-02
+5. With the optional agent server, use **Ask Aster** to open the [global dock](workspace.md). Try “Why does the AA-02
    recovery plateau in December 2026? Cite the stations and evidence paths.”
 
 The [model boundary](../fixtures/aster/okf/governance/scope.md) applies to
