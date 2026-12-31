@@ -1,10 +1,10 @@
 import { Aster, useAster } from "./Aster.tsx";
 import { lazy, Suspense, useEffect, useRef, useMemo, useState } from "react";
 import { GLASSES_LINE, MICROSCOPE_LINE, simulateFlowLine, simulateJobShop } from "../model/optics/simulator.ts";
-import { flowScenario, shopScenario, type Scenario } from "../modules/production/scenario.ts";
+import { flowScenario, shopScenario } from "../modules/production/scenario.ts";
 import { forecast } from "../modules/finance/scenario.ts";
 import { metricRows, type Snapshot } from "../core/metrics.ts";
-import { initialWorkspace, panels, type Route } from "../workspace/state.ts";
+import { initialWorkspace, panels, type Workspace, type Route } from "../workspace/state.ts";
 import { workspaceContext } from "../workspace/context.ts";
 import { Overview, periodName, type Change } from "./Overview.tsx";
 import { Monitor, integer, percent, delta } from "./shared.tsx";
@@ -48,20 +48,21 @@ function StationTable({ data: { flow, shop }, line }: { data: Snapshot; line: "a
   </section>;
 }
 
-function ScenarioControls({ line, apply, scenario }: { scenario: Scenario | null; line: "a" | "b"; apply: (input: Scenario) => void }) {
-  const current = scenario?.line === line ? scenario : null;
-  const [station, setStation] = useState(current?.station ?? (line === "a" ? "coating" : "alignment"));
-  const [value, setValue] = useState(current?.line === "a" ? Math.round(current.availability * 100) : current?.servers ?? (line === "a" ? 90 : 3));
+function ScenarioControls({ state, change }: { state: Workspace; change: Change }) {
+  const { line, controls } = state;
+  const { station, value } = controls[line];
+  const edit = (patch: Partial<typeof controls.a>) =>
+    change({ controls: { ...controls, [line]: { station, value, ...patch } } });
   const stations = line === "a" ? GLASSES_LINE.stations : MICROSCOPE_LINE.stations;
   return <div className="tools controls">
-    <select aria-label="Station" value={station} onChange={e => setStation(e.target.value)}>
+    <select aria-label="Station" value={station} onChange={e => edit({ station: e.target.value })}>
       {stations.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
     </select>
     <label>{line === "a" ? "Availability " + value + "%" : value + " servers"}
       <input type="range" min={line === "a" ? 0 : 1} max={line === "a" ? 100 : 10} value={value}
-        onChange={e => setValue(+e.target.value)} />
+        onChange={e => edit({ value: +e.target.value })} />
     </label>
-    <button className="primary" onClick={() => apply(line === "a" ? { line, station, availability: value / 100 } : { line, station, servers: value })}>Apply scenario</button>
+    <button className="primary" onClick={() => change({ scenario: line === "a" ? { line, station, availability: value / 100 } : { line, station, servers: value } })}>Apply scenario</button>
   </div>;
 }
 
@@ -92,7 +93,9 @@ export default function App() {
   const finance = useMemo(() => forecast(params), [params]);
   const data = { flow, shop, finance };
   const resources = { aster: aster.data, models: models.cards.map(card => card.spec.id) };
-  const context = workspaceContext(state, data, resources, { count: reviews.length, quarantined: reviews.filter(r => r.error).length });
+  const context = workspaceContext(state, data, resources, {
+    count: reviews.length, quarantined: reviews.filter(r => r.error).length,
+  }, models.cards.filter(c => !state.model || state.model === c.spec.id));
   const asterView = ["aster", "stations", "wiki"].includes(tab);
   const overview = tab === "executive";
   const [narrow, resize] = useState(false);
@@ -174,7 +177,7 @@ export default function App() {
                 {panels.map(id => <label key={id}><input type="checkbox" checked={state.panels.includes(id)}
                   disabled={state.panels.length === 1 && state.panels.includes(id)}
                   onChange={e => change({ panels: e.target.checked ? [...state.panels, id] : state.panels.filter(p => p !== id) })} />{id}</label>)}
-                <button onClick={() => change({ panels: initialWorkspace().panels })}>Reset panels</button>
+                <button onClick={() => change({ panels: initialWorkspace().panels, indicators: initialWorkspace().indicators })}>Reset panels</button>
               </section>
             </details>
           </div>}
@@ -190,7 +193,7 @@ export default function App() {
               <button aria-pressed={line === "a"} onClick={() => change({ line: "a" })}>Line A · Eyeglasses</button>
               <button aria-pressed={line === "b"} onClick={() => change({ line: "b" })}>Line B · Microscopes</button>
             </div>
-            <ScenarioControls line={line} scenario={scenario} key={line + JSON.stringify(scenario)} apply={input => change({ scenario: input, line: input.line })} />
+            <ScenarioControls state={state} change={change} />
           </div>
           <div className="plant">
             <div className="between">

@@ -313,3 +313,11 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 @media (prefers-reduced-motion: reduce) {
   *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important }
 }
+.indicators[data-count="1"] { grid-template-columns: minmax(0,1fr) }
+.indicators[data-count="2"] { grid-template-columns: repeat(2,minmax(0,1fr)) }
+@container (min-width: 821px) {
+  .indicators[data-count="3"] { grid-template-columns: repeat(3,minmax(0,1fr)) }
+}
+.opportunity { grid-column: 1/-1; background: var(--soft); border-radius: var(--radius); padding: 14px var(--pad); border: 1px solid var(--line) }
+.opportunity small { display: block; margin-top: 3px }
+.opportunity b { font-size: 16px; letter-spacing: -.025em }

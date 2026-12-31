@@ -1,8 +1,10 @@
+import type { ModelResult, ModelSpec } from "../models/types.ts";
 import { metricRows, type Snapshot } from "../core/metrics.ts";
 import { validateSchema } from "../harness/schema.ts";
-import { choice, commands, object, panels, routes, text, type Resources, type Workspace } from "./state.ts";
+import { choice, commands, indicators, object, panels, routes, text, type Resources, type Workspace } from "./state.ts";
 
-export function workspaceContext(w: Workspace, data: Snapshot, resources: Resources, queue: { count: number; quarantined: number }) {
+export function workspaceContext(w: Workspace, data: Snapshot, resources: Resources, queue: { count: number; quarantined: number },
+  cards: { spec: ModelSpec; result: ModelResult | null }[] = []) {
   const { route, line, month, page, asterLine, feed, alternative, model } = w;
   const { aster } = resources;
   const visible: string[] = [];
@@ -12,7 +14,8 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
   if ((board && (w.panels.includes("indicators") || w.panels.includes("performance"))) || route === "aster") {
     entity = month;
     if (aster) {
-      for (const m of aster.metrics.filter(m => ["output", "revenue", "oee", "ebit", w.metric].includes(m.id))) {
+      const ids: string[] = board ? [...w.indicators, "revenue"] : ["output", "revenue", "oee", "ebit", w.metric];
+      for (const m of aster.metrics.filter(m => ids.includes(m.id))) {
         add("Aster " + m.id + " " + (m.unit === "%" ? "fraction" : m.unit), m.values[month]);
       }
       for (const p of aster.plants.filter(p => p.period === month)) add(p.name + " sales / plan EUR", p.revenue + " / " + p.plan);
@@ -33,7 +36,15 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
     add("Page status", aster?.wiki.concepts.find(c => c.id === page)?.status ?? "unavailable");
   }
   if (route === "production" || board && w.panels.includes("production")) {
-    if (!board) entity = "Nordlicht line " + line;
+    if (!board) {
+      const draft = w.controls[line];
+      entity = "Nordlicht line " + line + " · " + draft.station;
+      add("Unapplied control", draft.value + (line === "a" ? "% availability" : " servers"));
+      for (const s of line === "a" ? data.flow.stations : data.shop.stations) {
+        if ("oee" in s) add(s.id + " OEE fraction", s.oee);
+        else add(s.id + " utilization / mean queue", s.utilization + " / " + s.queueAvg);
+      }
+    }
     const { flow, shop } = data;
     add("A good units / constraint", flow.goodUnits + " / " + flow.bottleneck);
     add("B orders / WIP / mean cycle min", shop.completedUnits + " / " + shop.wip + " / " + shop.avgCycleMin);
@@ -42,13 +53,22 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
   if (route === "finance" || board && w.panels.includes("forecast")) {
     if (!board) entity = "cash-cycle";
     add("Independent cash assumptions", JSON.stringify(w.params));
+    if (!board) for (const row of metricRows(w.registry.active("finance").metrics, data)) add(row.name + " M24 EUR", row.value);
     add("Ending cash EUR", data.finance.series.cash.at(-1)!);
   }
   if (route === "ingestion") {
     add("Local files", queue.count);
     add("Quarantined", queue.quarantined);
   }
-  if (route === "models") entity = model || "all";
+  if (route === "models") {
+    entity = model || "all";
+    for (const { spec, result } of cards) {
+      if (!result) continue;
+      for (const [name, value] of Object.entries(result.summary)) {
+        if (typeof value === "number") add(spec.id + " " + name.slice(0, 64), value);
+      }
+    }
+  }
   if (route === "studio" || board && w.panels.includes("monitors")) {
     for (const { manifest, status, bundled } of w.registry.list()) {
       if (bundled) continue;
@@ -57,7 +77,7 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
     }
   }
   return {
-    route, entity, theme: w.theme, accent: w.accent, density: w.density, panels: w.panels,
+    route, entity, theme: w.theme, accent: w.accent, density: w.density, panels: w.panels, indicators: w.indicators,
     models: resources.models.slice(0, 40), visible: visible.slice(0, 40),
   };
 }
@@ -66,6 +86,7 @@ const properties = {
   route: choice(routes), entity: { type: "string" as const, maxLength: 128 },
   ...commands.appearance[1].properties,
   panels: { type: "array" as const, items: choice(panels), maxItems: panels.length },
+  indicators: { type: "array" as const, items: choice(Object.keys(indicators)), maxItems: 4 },
   models: { type: "array" as const, items: text, maxItems: 40 },
   visible: { type: "array" as const, items: { type: "string" as const, maxLength: 256 }, maxItems: 40 },
 };

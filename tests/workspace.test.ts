@@ -99,3 +99,25 @@ it("withholds partial drafts on failed or looped tools", async () => {
     expect(result.incomplete).toBe(true);
   }
 });
+
+it("reorders individual indicators and binds the displayed station and model results to context", () => {
+  const change = preview(start, [{ tool: "indicators", args: { ids: ["margin", "fcf", "yield"] } }], resources);
+  expect(change.next.indicators).toEqual(["margin", "fcf", "yield"]);
+  expect(() => preview(start, [{ tool: "indicators", args: { ids: ["yield", "yield"] } }], resources)).toThrow();
+  const production = preview(start, [{ tool: "production", args: { line: "b", station: "calibration", servers: 2 } }], resources);
+  expect(workspaceContext(production.next, data, resources, { count: 0, quarantined: 0 }).entity).toContain("calibration");
+  expect(undo(production.next, production)).toEqual(start);
+});
+
+it("keeps later Studio installations and valid feed pairs during undo", () => {
+  const before = { ...start, feed: "2026-03" };
+  const draft = preview(before, [monitor, { tool: "stations", args: { month: "2026-12", alternative: "recovery" } }], resources);
+  const registry = draft.next.registry.fork();
+  registry.propose({ ...registry.active("output"), id: "another" });
+  const result = undo({ ...draft.next, alternative: "dual", registry }, draft);
+  expect(result.feed).toEqual("2026-12");
+  expect(result.alternative).toEqual("dual");
+  expect(result.registry.list().map(e => e.manifest.id)).toContain("another");
+  expect(() => result.registry.active("output")).toThrow();
+  expect(draft.next.registry.active("output").id).toBe("output");
+});

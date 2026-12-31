@@ -17,12 +17,19 @@ const densities = ["comfortable", "compact"] as const;
 const defaultValue = (key: string) => Number(cashCycleModel.spec.params.find(p => p.name === key)!.default);
 export const financeDefaults = { dsoDays: defaultValue("dsoDays"), growthRate: defaultValue("growthRate") };
 
+export const indicators = {
+  revenue: "Revenue", ebit: "Operating profit · EBIT", output: "Good units", oee: "Fleet OEE",
+  fcf: "Free cash flow", margin: "EBIT margin", yield: "Final yield", shipped: "Shipped units",
+};
+type Indicator = keyof typeof indicators;
 export interface Workspace {
   route: Route;
   theme: typeof themes[number];
   accent: typeof accents[number];
   density: typeof densities[number];
   panels: Panel[];
+  indicators: Indicator[];
+  controls: Record<"a" | "b", { station: string; value: number }>;
   line: "a" | "b";
   scenario: Scenario | null;
   params: typeof financeDefaults;
@@ -41,6 +48,8 @@ export function initialWorkspace(): Workspace {
   return {
     route: "executive", theme: "paper", accent: "jade", density: "comfortable",
     panels: ["indicators", "performance", "production", "forecast"],
+    indicators: ["revenue", "ebit", "output", "oee"],
+    controls: { a: { station: "coating", value: 90 }, b: { station: "alignment", value: 3 } },
     line: "a", scenario: null, params: financeDefaults, month: "2026-12", metric: "oee", watch: "margin",
     feed: "2026-12", alternative: "baseline", asterLine: "AA-02", page: "briefs/2026-12",
     model: "", registry: new ModuleRegistry(),
@@ -60,6 +69,8 @@ export const commands = {
     object({ theme: choice(themes), accent: choice(accents), density: choice(densities) })],
   board: ["Set the complete ordered list of executive panels. Include each desired panel once. Opens the overview.",
     object({ panels: { type: "array", items: choice(panels), minItems: 1, maxItems: panels.length } }, ["panels"])],
+  indicators: ["Set one to four ordered Aster KPI cards on the board.",
+    object({ ids: { type: "array", items: choice(Object.keys(indicators)), minItems: 1, maxItems: 4 } }, ["ids"])],
   production: ["Open Nordlicht production and replace the active scenario. For a use availability as fraction, b use integer servers. Send reset alone to clear.",
     object({ line: choice(["a", "b"]), station: choice(stationIds), availability: { type: "number", minimum: 0, maximum: 1 },
       servers: { type: "integer", minimum: 1, maximum: 10 }, reset: { type: "boolean" } })],
@@ -88,6 +99,7 @@ export function checkCommand(input: unknown): Command {
     (args.line === "a" ? args.availability === undefined || args.servers !== undefined : args.servers === undefined || args.availability !== undefined))) {
     throw new Error("Specify a station with availability for A or servers for B");
   }
+  if (tool === "indicators" && new Set(args.ids as string[]).size !== (args.ids as string[]).length) throw new Error("Duplicate KPI");
   if (tool === "board" && new Set(args.panels as Panel[]).size !== (args.panels as Panel[]).length) throw new Error("Duplicate panel");
   if (tool === "navigate" && (args.line && args.route !== "production" || args.page && args.route !== "wiki" || args.model && args.route !== "models")) {
     throw new Error("Selection does not match route");
@@ -119,6 +131,7 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
   if (!Array.isArray(inputs) || !inputs.length || inputs.length > 8) throw new Error("Expected 1–8 workspace actions");
   const next = { ...before };
   const notes: string[] = [];
+  const installed: string[] = [];
   const { aster } = resources;
   for (const input of inputs) {
     const { tool, args } = checkCommand(input);
@@ -141,12 +154,20 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
         next.panels = args.panels as Panel[];
         next.route = "executive";
         break;
+      case "indicators":
+        if (!aster) throw new Error("Load Aster first");
+        next.indicators = args.ids as Indicator[];
+        if (!next.panels.includes("indicators")) next.panels = ["indicators", ...next.panels];
+        next.route = "executive";
+        break;
       case "production": {
         next.scenario = args.reset ? null : args as Scenario;
         next.route = "production";
         if (next.scenario) {
           next.line = next.scenario.line;
           const result = compareProduction(next.scenario);
+          const value = next.scenario.line === "a" ? Number((next.scenario.availability * 100).toFixed(6)) : next.scenario.servers;
+          next.controls = { ...next.controls, [next.line]: { station: next.scenario.station, value } };
           notes.push("goodUnits" in result.scenario ? result.scenario.goodUnits + " good units" : result.scenario.completedUnits + " orders");
         }
         break;
@@ -175,6 +196,7 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
         next.registry = next.registry.fork();
         const m = next.registry.propose(manifest(args));
         next.registry.transition(m.id, "approve");
+        installed.push(m.id);
         if (!next.panels.includes("monitors")) next.panels = [...next.panels, "monitors"];
         notes.push("Install " + m.name + " (" + m.id + ") · read only · " + m.metrics.join(", "));
         break;
@@ -186,8 +208,8 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
     ? before.registry !== next.registry : JSON.stringify(before[key]) !== JSON.stringify(next[key]));
   if (!keys.length) throw new Error("Already set · no change needed");
   const describe = (v: unknown) => typeof v === "object" ? JSON.stringify(v) : String(v || "all");
-  const changes = keys.filter(k => k !== "registry").map(k => k + " · " + describe(before[k]) + " → " + describe(next[k]));
-  return { before, next, keys, changes: [...changes, ...notes] };
+  const changes = keys.filter(k => k !== "registry" && k !== "controls").map(k => k + " · " + describe(before[k]) + " → " + describe(next[k]));
+  return { before, next, installed, keys, changes: [...changes, ...notes] };
 }
 
 export type Revision = ReturnType<typeof preview>;
@@ -199,7 +221,15 @@ export function approve(current: Workspace, revision: Revision) {
 // A later manual adjustment takes precedence. Navigation alone must never block undo.
 export function undo(current: Workspace, revision: Revision) {
   const restored = { ...current };
+  const feedEdited = current.feed !== revision.next.feed || current.alternative !== revision.next.alternative;
   for (const key of revision.keys) {
+    // The pair is one selection. Never combine a January feed with a December-only case.
+    if (feedEdited && (key === "feed" || key === "alternative")) continue;
+    if (key === "registry" && current.registry !== revision.next.registry) {
+      restored.registry = current.registry.fork();
+      for (const id of revision.installed) restored.registry.removeInstallation(revision.next.registry.active(id));
+      continue;
+    }
     if (current[key] === revision.next[key]) Object.assign(restored, { [key]: revision.before[key] });
   }
   return restored;

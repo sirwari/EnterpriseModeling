@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import type { Snapshot as Aster } from "../aster/snapshot.ts";
 import { metric, metricRows, type Snapshot } from "../core/metrics.ts";
-import type { Workspace } from "../workspace/state.ts";
+import { indicators, stationSelection, type Workspace } from "../workspace/state.ts";
 import { Chart, delta, euro, integer, Monitor, percent } from "./shared.tsx";
 
 export type Change = (patch: Partial<Workspace>) => void;
@@ -27,20 +27,20 @@ function Spark({ values }: { values: number[] }) {
 }
 
 interface CloseProps { aster: Aster; months: string[]; change: Change }
-function Indicators({ aster, months, change }: CloseProps) {
-  return <div className="indicators">{[
-    ["revenue", "Revenue"], ["ebit", "Operating profit · EBIT"], ["output", "Good units"], ["oee", "Fleet OEE"],
-  ].map(([id, title]) => {
+function Indicators({ aster, months, change, ids }: CloseProps & { ids: Workspace["indicators"] }) {
+  return <div className="indicators" data-count={ids.length}>{ids.map(id => {
+    const title = indicators[id];
+    const rate = aster.metrics.find(m => m.id === id)!.unit === "%";
     const values = series(aster, id, months);
     const current = values.at(-1)!;
     const previous = values.at(-2);
-    const diff = previous === undefined || !previous ? null :
-      (current - previous) * 100 / (id === "oee" ? 1 : Math.abs(previous));
+    const diff = previous === undefined || (!rate && !previous) ? null :
+      (current - previous) * 100 / (rate ? 1 : Math.abs(previous));
     return <button className="indicator" key={id} onClick={() => change({ route: "aster", metric: id })}>
       <span>{title}<span aria-hidden="true">↗</span></span>
-      <strong key={current}>{id === "output" ? integer(current) : id === "oee" ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
+      <strong key={current}>{id === "output" || id === "shipped" ? integer(current) : rate ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
       <span>{diff === null ? <small>First close</small> : <span className={diff < 0 ? "down" : "up"}>
-        {sign(diff) + Math.abs(diff).toFixed(1) + (id === "oee" ? " pp" : "%")}</span>}
+        {sign(diff) + Math.abs(diff).toFixed(1) + (rate ? " pp" : "%")}</span>}
         <Spark values={values} /></span>
     </button>;
   })}</div>;
@@ -107,6 +107,21 @@ function Plants({ aster, months, change }: CloseProps) {
   </section>;
 }
 
+function Recovery({ aster, months, change }: CloseProps) {
+  const month = months.at(-1)!;
+  const baseline = aster.feeds.find(f => f.period === month && f.id === "baseline");
+  const recovery = aster.feeds.find(f => f.period === month && f.id === "recovery");
+  if (!baseline || !recovery) return null;
+  const selection = stationSelection(aster, month, recovery.id);
+  return <section className="opportunity between">
+    <div><div className="eyebrow">Aster · {selection.asterLine} coating</div>
+      <b>{delta(recovery.good - baseline.good)} good units</b> at 90% availability
+      <small>Modeled EBIT {variance(recovery.ebit - baseline.ebit)} before costs · no investment approval</small>
+    </div>
+    <button onClick={() => change({ ...selection, route: "stations" })}>Review recovery →</button>
+  </section>;
+}
+
 export function Operations({ data, change, state, baseline }: BoardProps) {
   const { flow, shop } = data;
   return <section>
@@ -145,9 +160,10 @@ export function Overview(props: BoardProps) {
   const monitors = state.registry.list().filter(m => !m.bundled && m.status === "active");
   return <div className="board">{state.panels.map(id => {
     switch (id) {
-      case "indicators": return aster && <Indicators key={id} {...{ aster, months, change }} />;
+      case "indicators": return aster && <Indicators key={id} ids={state.indicators} {...{ aster, months, change }} />;
       case "performance": return aster && <div key={id} className="performance">
         <Revenue key={state.month} {...{ aster, months, change }} /><Plants {...{ aster, months, change }} />
+        <Recovery {...{ aster, months, change }} />
       </div>;
       case "production": return <Operations key={id} {...props} />;
       case "forecast": return <section key={id} className="strip">

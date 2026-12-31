@@ -86,6 +86,11 @@ export class ModuleRegistry {
     for (const [id, entry] of this.entries) next.entries.set(id, { ...entry });
     return next;
   }
+  // An undo receipt only covers its own installation, never a later reuse of the ID.
+  removeInstallation(manifest: Manifest) {
+    const entry = this.entries.get(manifest.id);
+    if (entry && !entry.bundled && entry.manifest === manifest) this.entries.delete(manifest.id);
+  }
   list() { return [...this.entries.values()].map(entry => ({ ...entry })); }
   active(id: string) {
     const entry = this.entries.get(id);
