@@ -1,3 +1,5 @@
+import { createFinanceAgent } from "../src/modules/finance/agent.ts";
+import { ModuleRegistry } from "../src/core/modules.ts";
 import { createServer, type IncomingMessage } from "node:http";
 import { promises as fs } from "node:fs";
 import { randomUUID } from "node:crypto";
@@ -27,7 +29,9 @@ async function parseRequest(req: IncomingMessage) {
   if (typeof body?.message !== "string" || !body.message.trim()) throw new RequestError(400, "message required");
   const sessionId: unknown = body.sessionId ?? randomUUID();
   if (typeof sessionId !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(sessionId)) throw new RequestError(400, "invalid session");
-  return { message: body.message as string, sessionId };
+  const module: unknown = body.module ?? "production";
+  if (module !== "production" && module !== "finance") throw new RequestError(400, "unknown module");
+  return { message: body.message as string, sessionId, module };
 }
 
 async function loadHistory(file: string): Promise<ChatMessage[]> {
@@ -50,7 +54,8 @@ async function listModels(root: string) {
 }
 
 export function createApi(root: string, provider?: Provider) {
-  const agent = createProductionAgent(provider);
+  const modules = new ModuleRegistry();
+  const agents = { production: createProductionAgent(provider), finance: createFinanceAgent(provider) };
   const data = path.join(root, "data");
   const sessions = path.join(data, "sessions");
   const active = new Set<string>();
@@ -69,14 +74,18 @@ export function createApi(root: string, provider?: Provider) {
         return send(200, catalog);
       }
       if (req.method !== "POST" || (!stream && req.url !== "/api/agent")) return send(404, { error: "not found" });
-      const { sessionId, message } = await parseRequest(req);
+      const { sessionId, message, module } = await parseRequest(req);
+      const binding = modules.active(module).agent;
+      if (!binding) throw new RequestError(400, "no module agent");
+      const agent = agents[binding];
+      const directory = module === "production" ? sessions : path.join(sessions, module);
       // Case-insensitive filesystems may alias session names.
-      const lock = sessionId.toLowerCase();
+      const lock = module + "/" + sessionId.toLowerCase();
       if (active.has(lock)) return send(409, { error: "session busy" });
       active.add(lock);
       const runId = randomUUID();
       const start = Date.now();
-      const file = path.join(sessions, sessionId + ".json");
+      const file = path.join(directory, sessionId + ".json");
       const controller = new AbortController();
       res.on("close", () => { if (!res.writableEnded) controller.abort(); });
       const toolsUsed: { name: string; ok: boolean }[] = [];
@@ -110,7 +119,7 @@ export function createApi(root: string, provider?: Provider) {
       };
       let reply: string | null = null;
       try {
-        await fs.mkdir(sessions, { recursive: true });
+        await fs.mkdir(directory, { recursive: true });
         const history = await loadHistory(file);
         if (stream) {
           res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-cache" });
@@ -128,7 +137,7 @@ export function createApi(root: string, provider?: Provider) {
       } finally {
         active.delete(lock);
         await pending.catch(() => {});
-        const trace = { ts: new Date().toISOString(), runId, sessionId, module: "production",
+        const trace = { ts: new Date().toISOString(), runId, sessionId, module,
           durationMs: Date.now() - start, message: message.slice(0, 200), steps, stopped, usage, toolsUsed };
         await fs.appendFile(path.join(data, "runs.jsonl"), JSON.stringify(trace) + "\n");
       }

@@ -1,0 +1,6 @@
+{
+  "schema": "module/1", "id": "finance", "name": "Financial insight", "version": "1.0.0",
+  "permissions": ["metrics.read", "scenario.run"], "dataScopes": ["finance"],
+  "metrics": ["finance.revenue", "finance.ebit", "finance.fcf", "finance.cash"],
+  "ui": "cash", "agent": "finance", "models": ["cash-cycle"]
+}

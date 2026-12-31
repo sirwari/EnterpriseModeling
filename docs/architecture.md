@@ -55,3 +55,13 @@ Line B — **Lumina microscopes** (workshop job shop): discrete manual stations,
 Live per-machine telemetry emulated by a discrete-event simulator, same event schema for both lines.
 
 See [demo-manufacturer.md](demo-manufacturer.md) and [kpi-domains.md](kpi-domains.md).
+
+## Local module/1 profile
+
+Built-in JSON manifests declare an id, name, version, permissions, dataScopes,
+metrics, ui, agent and models. The host resolves these against known model
+outputs and a metric catalogue. Only bundled modules can name an agent or
+privileged view. Imported modules are read-only metric monitors. Tool studio
+validates before preview, asks for approval to activate, and allows disabling
+or re-enabling a monitor in memory. Imports cannot load scripts or URLs.
+Frames receive only the selected metrics and theme via forma messages.

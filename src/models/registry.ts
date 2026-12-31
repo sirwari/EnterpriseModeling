@@ -81,7 +81,7 @@ function opticsShopModel(): Model {
         { name: "seed", type: "integer", unit: "seed", default: 11 },
       ],
       outputs: [
-        { id: "completedUnits", unit: "orders" }, { id: "avgCycleMin", unit: "min" }, { id: "onTimeDelivery", unit: "ratio" }, { id: "wip", unit: "orders" },
+        { id: "meanUtilization", unit: "ratio" }, { id: "completedUnits", unit: "orders" }, { id: "avgCycleMin", unit: "min" }, { id: "onTimeDelivery", unit: "ratio" }, { id: "wip", unit: "orders" },
       ],
       invariants: [
         { id: "utilization-bounds", description: "station utilization in [0,1]" },
@@ -94,7 +94,7 @@ function opticsShopModel(): Model {
       const r = simulateJobShop(MICROSCOPE_LINE, { minutes, seed });
       return {
         series: { stationUtilization: r.stations.map((s) => s.utilization) },
-        summary: { completedUnits: r.completedUnits, avgCycleMin: r.avgCycleMin, onTimeDelivery: r.onTimeDelivery, wip: r.wip },
+        summary: { meanUtilization: r.stations.reduce((sum, s) => sum + s.utilization, 0) / r.stations.length, completedUnits: r.completedUnits, avgCycleMin: r.avgCycleMin, onTimeDelivery: r.onTimeDelivery, wip: r.wip },
       };
     },
   };

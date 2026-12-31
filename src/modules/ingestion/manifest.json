@@ -1,0 +1,5 @@
+{
+  "schema": "module/1", "id": "ingestion", "name": "Ingestion", "version": "1.0.0",
+  "permissions": ["file.profile"], "dataScopes": ["inbox"], "metrics": [],
+  "ui": "inbox", "agent": null, "models": []
+}

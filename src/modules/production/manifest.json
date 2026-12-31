@@ -1,0 +1,6 @@
+{
+  "schema": "module/1", "id": "production", "name": "Production", "version": "1.0.0",
+  "permissions": ["metrics.read", "scenario.run"], "dataScopes": ["production"],
+  "metrics": ["flow.oee", "shop.utilization"], "ui": "plant", "agent": "production",
+  "models": ["optics-flow", "optics-jobshop"]
+}
