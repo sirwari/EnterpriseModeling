@@ -16,6 +16,7 @@ export interface RunAgentOptions {
   history?: ChatMessage[];
   maxSteps?: number;
   maxToolCalls?: number;
+  maxTotalTokens?: number;
   onEvent?: (e: AgentEvent) => void;
   signal?: AbortSignal;
   temperature?: number;
@@ -26,7 +27,7 @@ export interface AgentResult {
   messages: ChatMessage[];
   steps: number;
   usage: Usage;
-  stopped: "final" | "max_steps" | "aborted" | "loop_detected";
+  stopped: "final" | "max_steps" | "aborted" | "token_budget" | "loop_detected";
 }
 
 // Key-order independent JSON signature so semantically identical calls are caught.
@@ -54,12 +55,14 @@ export async function runAgent({
   history = [],
   maxSteps = 12,
   maxToolCalls = 40,
+  maxTotalTokens = 100_000,
   onEvent = () => {},
   signal,
   temperature,
 }: RunAgentOptions): Promise<AgentResult> {
-  const messages: ChatMessage[] = [...history];
+  const messages: ChatMessage[] = [];
   if (system) messages.push({ role: "system", content: system });
+  messages.push(...history);
   if (user) messages.push({ role: "user", content: user });
 
   const usage: Usage = { inputTokens: 0, outputTokens: 0 };
@@ -73,15 +76,26 @@ export async function runAgent({
   let totalToolCalls = 0;
 
   while (step < maxSteps) {
+    if (signal?.aborted) { stopped = "aborted"; break; }
+    const remaining = maxTotalTokens - usage.inputTokens - usage.outputTokens;
+    if (remaining <= 0) { stopped = "token_budget"; break; }
     step++;
     emit({ type: "step", step });
 
-    const resp = await provider.chat({
-      messages,
-      tools: registry?.toOpenAI() ?? [],
-      temperature,
-      signal,
-    });
+    let resp;
+    try {
+      resp = await provider.chat({
+        messages: [...messages],
+        maxTokens: Math.min(8192, remaining),
+        tools: registry?.toOpenAI() ?? [],
+        temperature,
+        signal,
+      });
+    } catch (error) {
+      if (!signal?.aborted) throw error;
+      stopped = "aborted";
+      break;
+    }
     usage.inputTokens += resp.usage?.inputTokens ?? 0;
     usage.outputTokens += resp.usage?.outputTokens ?? 0;
     emit({ type: "assistant", step, content: resp.content, toolCalls: resp.toolCalls, usage: resp.usage, finishReason: resp.finishReason });
@@ -96,7 +110,9 @@ export async function runAgent({
     }
     messages.push(assistantMsg);
 
+    const exhausted = usage.inputTokens + usage.outputTokens >= maxTotalTokens;
     if (!resp.toolCalls?.length) {
+      if (signal?.aborted) { stopped = "aborted"; break; }
       final = resp.content ?? "";
       stopped = "final";
       break;
@@ -106,6 +122,12 @@ export async function runAgent({
 
     let looped = false;
     for (const call of resp.toolCalls) {
+      if (looped || signal?.aborted || exhausted) {
+        const error = looped ? "loop detected" : signal?.aborted ? "aborted" : "token budget exhausted";
+        emit({ type: "tool_end", step, id: call.id, name: call.name, ok: false, error });
+        messages.push({ role: "tool", tool_call_id: call.id, content: registry.formatResult({ ok: false, error }) });
+        continue;
+      }
       totalToolCalls++;
       const key = call.name + ":" + canonicalArgs(call.args);
       const count = (callCounts.get(key) ?? 0) + 1;
@@ -117,23 +139,26 @@ export async function runAgent({
       if (count > 3 || sameToolStreak > 6 || totalToolCalls > maxToolCalls) {
         const reason = count > 3 ? "identical call repeated" : sameToolStreak > 6 ? "same tool repeated without progress" : "tool call budget exhausted";
         emit({ type: "tool_end", step, id: call.id, name: call.name, ok: false, error: "loop detected: " + reason });
-        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: "loop detected (" + reason + "): stop repeating and summarise or change approach" }) });
+        messages.push({ role: "tool", tool_call_id: call.id, content: registry.formatResult({ ok: false, error: "loop detected (" + reason + "): stop repeating and summarise or change approach" }) });
         looped = true;
         continue;
       }
 
       emit({ type: "tool_start", step, id: call.id, name: call.name, args: call.args });
-      let res = await registry.call(call.name, call.args, { step, messages });
+      let res = await registry.call(call.name, call.args, { step, messages: [...messages], signal });
       if (!res.ok && res.error === "arguments are not valid JSON" && resp.finishReason === "length") {
         res = { ok: false, error: "tool arguments were truncated by the output token limit (finish_reason=length). Re-issue the call with shorter arguments or split it into smaller calls." };
       }
-      let content = registry.formatResult(res);
-      if (count >= 2) content = JSON.stringify({ note: "This exact call already succeeded. Do not repeat it; continue with the next step.", result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
-      if (sameToolStreak >= 3) content = JSON.stringify({ note: "You have called " + call.name + " repeatedly without another action. Proceed to the next step of the plan.", result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
+      const note = sameToolStreak >= 3 ? "Repeated tool. Change approach or finish."
+        : count < 2 ? undefined
+        : res.ok ? "This exact call already succeeded. Continue with the next step."
+        : "Repeated failure. Fix the arguments or change approach.";
+      const content = registry.formatResult(res, note);
       emit({ type: "tool_end", step, id: call.id, name: call.name, ok: res.ok, result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
       messages.push({ role: "tool", tool_call_id: call.id, content });
     }
 
+    if (exhausted) { stopped = "token_budget"; break; }
     if (looped) { stopped = "loop_detected"; break; }
     if (signal?.aborted) { stopped = "aborted"; break; }
   }

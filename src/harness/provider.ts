@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
@@ -75,6 +76,7 @@ export function createDeepSeekProvider({
       if (tools?.length) { body.tools = tools; body.tool_choice = "auto"; }
       if (reasoningEffort && reasoningEffort !== "none") body.reasoning_effort = reasoningEffort;
 
+      class PermanentError extends Error {}
       let lastErr: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -85,13 +87,13 @@ export function createDeepSeekProvider({
             signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(requestTimeoutMs)]) : AbortSignal.timeout(requestTimeoutMs),
           });
           if (!res.ok) {
-            const t = await res.text().catch(() => "");
-            const err = new Error("DeepSeek HTTP " + res.status + ": " + t.slice(0, 400));
-            if (res.status === 429 || res.status >= 500) { lastErr = err; await new Promise((r) => setTimeout(r, 400 * (attempt + 1))); continue; }
-            throw err;
+            await res.body?.cancel();
+            const ErrorType = res.status === 429 || res.status >= 500 ? Error : PermanentError;
+            throw new ErrorType("DeepSeek HTTP " + res.status);
           }
           const data = (await res.json()) as any;
-          const msg = data.choices?.[0]?.message ?? {};
+          const msg = data.choices?.[0]?.message;
+          if (!msg || (!msg.tool_calls?.length && !msg.content?.trim())) throw new PermanentError("empty provider response");
           return {
             content: msg.content ?? null,
             toolCalls: (msg.tool_calls ?? []).map((c: any) => ({
@@ -108,8 +110,8 @@ export function createDeepSeekProvider({
           };
         } catch (err) {
           lastErr = err;
-          if (signal?.aborted) throw err;
-          await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+          if (signal?.aborted || err instanceof PermanentError) throw err;
+          if (attempt < 2) await delay(400 * (attempt + 1), undefined, { signal });
         }
       }
       throw lastErr;

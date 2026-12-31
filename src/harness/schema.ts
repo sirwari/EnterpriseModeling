@@ -6,6 +6,9 @@ export interface JsonSchema {
   additionalProperties?: boolean;
   items?: JsonSchema;
   minLength?: number;
+  maxLength?: number;
+  minItems?: number;
+  maxItems?: number;
   minimum?: number;
   maximum?: number;
   description?: string;
@@ -35,16 +38,21 @@ export function validateSchema(schema: JsonSchema | undefined, value: unknown, p
   if (t === "object" && value !== null && typeof value === "object" && !Array.isArray(value)) {
     const obj = value as Record<string, unknown>;
     for (const key of schema.required ?? []) {
-      if (!(key in obj)) errors.push(path + "." + key + ": required");
+      if (!Object.hasOwn(obj, key)) errors.push(path + "." + key + ": required");
     }
     for (const [key, val] of Object.entries(obj)) {
-      if (schema.properties && key in schema.properties) {
+      if (schema.properties && Object.hasOwn(schema.properties, key)) {
         errors.push(...validateSchema(schema.properties[key], val, path + "." + key));
       } else if (schema.additionalProperties === false) {
         errors.push(path + "." + key + ": not allowed");
       }
     }
   }
+  if (Array.isArray(value)) {
+    if (schema.minItems != null && value.length < schema.minItems) errors.push(path + ": too few items");
+    if (schema.maxItems != null && value.length > schema.maxItems) errors.push(path + ": too many items");
+  }
+  if (typeof value === "string" && schema.maxLength != null && value.length > schema.maxLength) errors.push(path + ": too long");
   if (t === "array" && Array.isArray(value) && schema.items) {
     value.forEach((item, i) => errors.push(...validateSchema(schema.items, item, path + "[" + i + "]")));
   }

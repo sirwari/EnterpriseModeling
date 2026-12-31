@@ -1,6 +1,6 @@
 import { ToolRegistry, defineTool } from "../../harness/tools.ts";
 import { createDeepSeekProvider, type Provider } from "../../harness/provider.ts";
-import { runAgent, type AgentEvent } from "../../harness/loop.ts";
+import { runAgent, type RunAgentOptions } from "../../harness/loop.ts";
 import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE, type FlowLineConfig, type JobShopLineConfig } from "../../model/optics/simulator.ts";
 
 export const productionSystemPrompt = [
@@ -80,8 +80,8 @@ export function createProductionAgent(provider: Provider = createDeepSeekProvide
   const registry = new ToolRegistry({ tools: createProductionTools() });
   return {
     registry,
-    async run(message: string, opts: { onEvent?: (e: AgentEvent) => void; maxSteps?: number; history?: any[] } = {}) {
-      return runAgent({ provider, registry, system: productionSystemPrompt, user: message, maxSteps: opts.maxSteps ?? 8, onEvent: opts.onEvent, history: opts.history });
+    async run(message: string, opts: Pick<RunAgentOptions, "onEvent" | "maxSteps" | "history" | "signal"> = {}) {
+      return runAgent({ provider, registry, system: productionSystemPrompt, user: message, maxSteps: opts.maxSteps ?? 8, onEvent: opts.onEvent, history: opts.history, signal: opts.signal });
     },
   };
 }

@@ -78,3 +78,18 @@ OpenAI-compatible `POST {baseUrl}/chat/completions` with `tools` and `tool_choic
 - Planning and todo tracking, persistence, resumability, replayable traces.
 - Explicit permission model and approvals suited to board-level trust.
 - Evals prove the harness works; regressions get caught.
+
+## Local runtime contract
+
+Keep the system instruction first. Retain the newest whole user turns that fit both
+message and character budgets, dropping incomplete history at the leading edge.
+Check token usage at provider response boundaries and cancellation before dispatch.
+Once a batch stops, resolve the remaining tool IDs with errors without running them.
+Keep the provider-facing observation bounded, including repeat guidance. Read tools
+are allowed by default. Write, execution and network tools need an explicit policy.
+
+The local HTTP boundary accepts JSON, serializes access per session by rejecting
+overlap and atomically replaces session files. Persist step and tool receipts
+separately from chat history, including failed runs. These are diagnostic traces.
+Recovery resumes at the last saved turn. A crashed process cannot replay a
+partially executed tool automatically.
