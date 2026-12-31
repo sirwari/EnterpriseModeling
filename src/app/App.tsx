@@ -1,3 +1,4 @@
+import { Aster, AsterSummary, useAster } from "./Aster.tsx";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { GLASSES_LINE, MICROSCOPE_LINE, simulateFlowLine, simulateJobShop } from "../model/optics/simulator.ts";
 import { flowScenario, shopScenario, type Scenario } from "../modules/production/scenario.ts";
@@ -13,7 +14,8 @@ const Production3D = lazy(() => import("./Production3D.tsx").then(m => ({ defaul
 const baseFlow = simulateFlowLine();
 const baseShop = simulateJobShop();
 const views = {
-  executive: ["Executive overview", "30-day operating results for both lines · seeded simulations", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  executive: ["Executive overview", "Synthetic enterprise snapshots and independent plant simulations", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  aster: ["Aster Optics", "Enterprise knowledge lab · January 2025 – December 2026", "M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 6v15"],
   production: ["Production", "Select a line and compare capacity against the 30-day baseline.", "M3 21V9l6 4V9l6 4V3h5l1 18z M7 17h1m4 0h1m4 0h1"],
   finance: ["Financial insight", "24-month cash cycle · independent synthetic assumptions · EUR", "M3 20V4m0 16h18 M7 15l4-5 4 2 6-8"],
   ingestion: ["Ingestion", "Local file review · inspect data quality before import", "M3 14v6h18v-6 M12 3v12m-5-5 5 5 5-5"],
@@ -80,6 +82,7 @@ function ScenarioControls({ line, apply }: { line: "a" | "b"; apply: (input: Sce
 }
 
 export default function App() {
+  const aster = useAster();
   const [registry] = useState(() => new ModuleRegistry());
   const [tab, open] = useState<Tab>("executive");
   const [line, setLine] = useState<"a" | "b">("a");
@@ -105,13 +108,19 @@ export default function App() {
     </aside>
     <div className="workspace">
       <header>
-        <strong>Nordlicht Optik</strong><span className="badge">Synthetic demo</span>
-        {scenario && <><span className="scenario">scenario: {scenario.station} · {scenario.line === "a" ? percent(scenario.availability) : scenario.servers + " servers"}</span>
+        <strong>{tab === "aster" ? "Aster Optics" : tab === "executive" ? "Enterprise workspace" : "Nordlicht Optik"}</strong><span className="badge">Synthetic demo</span>
+        {tab !== "aster" && scenario && <><span className="scenario">scenario: {scenario.station} · {scenario.line === "a" ? percent(scenario.availability) : scenario.servers + " servers"}</span>
           <button onClick={() => setScenario(null)}>Reset to baseline</button></>}
       </header>
       <main>
         <h1>{views[tab][0]}</h1><p className="sub">{views[tab][1]}</p>
-        {tab === "executive" && <Overview data={data} open={open} scenario={scenario} />}
+        {(tab === "executive" || tab === "aster") && !aster.data && <p role="status">{aster.error || "Loading Aster Optics…"}</p>}
+        {tab === "aster" && aster.data && <Aster data={aster.data} />}
+        {tab === "executive" && <>
+          {aster.data && <AsterSummary data={aster.data} open={() => open("aster")} />}
+          <h2 className="sub">Nordlicht Optik · 30-day simulation</h2>
+          <Overview data={data} open={open} scenario={scenario} />
+        </>}
         {tab === "production" && <>
           <div className="between switches">
             <div className="tools">

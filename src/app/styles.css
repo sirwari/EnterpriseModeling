@@ -127,3 +127,22 @@ summary { cursor: pointer; font-weight: 500 }
 .playback small { color: var(--line) }
 .readings { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px }
 .readings span { color: var(--line); font-size: 12px }
+.wiki { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.4fr); align-items: start }
+.wiki input[type=search] { width: 100%; padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 8px }
+.wiki label { display: block; margin: 6px 0 }
+.page-list { display: grid; gap: 6px; margin: 12px 0; max-height: 390px; overflow: auto }
+.page-list button { text-align: left; white-space: normal }
+.wiki article { margin-top: 16px; overflow-wrap: anywhere }
+.wiki article p { color: var(--ink); white-space: pre-line }
+.wiki h3 { font-size: 15px; margin: 16px 0 8px }
+.wiki .tools button { overflow-wrap: anywhere; max-width: 100% }
+.notice { padding: 12px 14px; border-radius: 8px; background: var(--warm); margin: 14px 0 }
+.notice button { margin-left: 8px }
+.scroll { overflow: auto }
+.panel select { max-width: 100% }
+.panel select + iframe { margin-top: 16px }
+.summary { gap: 12px; flex-wrap: wrap }
+@media (max-width: 860px) {
+  .wiki { grid-template-columns: minmax(0, 1fr) }
+  .page-list { max-height: 164px }
+}

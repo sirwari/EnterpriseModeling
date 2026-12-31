@@ -27,6 +27,12 @@ export function Chart({ data, baseline, label }: { data: number[]; baseline?: nu
 }
 
 export function Monitor({ rows }: { rows: ReturnType<typeof metricRows> }) {
+  return <Frame html={monitorHtml} title="Metric monitor" height={rows.length * 74 + 10} dataset="metrics" payload={rows} />;
+}
+
+export function Frame({ html, title, height, dataset, payload }: {
+  html: string; title: string; height: number; dataset: "metrics" | "aster-watch"; payload: unknown;
+}) {
   const ref = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     const target = ref.current?.contentWindow;
@@ -36,7 +42,7 @@ export function Monitor({ rows }: { rows: ReturnType<typeof metricRows> }) {
       const tokens = Object.fromEntries(["ink", "muted", "accent", "line", "amber"].map(key => [key, css.getPropertyValue("--" + key)]));
       const messages: HostToMicroapp[] = [
         { type: "forma/theme", tokens },
-        { type: "forma/data", dataset: "metrics", payload: rows },
+        { type: "forma/data", dataset, payload },
       ];
       for (const message of messages) target.postMessage(message, "*");
     };
@@ -46,6 +52,6 @@ export function Monitor({ rows }: { rows: ReturnType<typeof metricRows> }) {
     window.addEventListener("message", onMessage);
     sync();
     return () => window.removeEventListener("message", onMessage);
-  }, [rows]);
-  return <iframe ref={ref} title="Metric monitor" sandbox="allow-scripts" srcDoc={monitorHtml} height={rows.length * 74 + 10} />;
+  }, [dataset, payload]);
+  return <iframe ref={ref} title={title} sandbox="allow-scripts" srcDoc={html} height={height} />;
 }
