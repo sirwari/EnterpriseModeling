@@ -15,7 +15,9 @@ Core ideas:
 
 ## Demo
 
-Fictional manufacturer **Nordlicht Optik** with two deliberately different lines (see `docs/demo-manufacturer.md`):
+**Aster Optics** is the enterprise knowledge demo. Start with the monthly close and follow evidence into the wiki and station feeds. Read [docs/aster.md](docs/aster.md) and [docs/kpi-domains.md](docs/kpi-domains.md) before changing this dataset.
+
+**Nordlicht Optik** remains the separate seeded simulator demo with two deliberately different lines (see `docs/demo-manufacturer.md`):
 - Line A **Klarblick eyeglasses** — mass-production flow line (takt, buffers, automated stations).
 - Line B **Lumina microscopes** — workshop job shop (variable times, queues, rework, shifts).
 Per-machine live data emulated by deterministic simulators (same event schema). Synthetic data only.
@@ -30,7 +32,7 @@ Per-machine live data emulated by deterministic simulators (same event schema). 
 | OKF | Open Knowledge Format for knowledge package import/export |
 | Design | micro-motion animations + haishoku-soukan-palettes tokens |
 | LLM | existing DeepSeek provider; model `deepseek-flash` (1M ctx, image input), key from `DEEPSEEK_API_KEY` or `~/.openclaw/secrets/deepseek.key`; never in repo |
-| Demo | Nordlicht Optik two-line manufacturer, live emulated telemetry |
+| Demo | Aster Optics monthly lab alongside the independent Nordlicht Optik simulations |
 | Determinism | seeded PRNG, pure functions, no wall-clock/I/O inside models; same input+seed = identical output |
 | Repo | https://github.com/sirwari/EnterpriseModeling |
 
@@ -71,8 +73,15 @@ Use Node 26 and npm for the complete development workflow. The package floor is 
 
 - `src/harness/` contains the JSON-schema subset, tool registry, provider adapters, loop, turn compaction and trusted-workspace tools. Read is the default approval class. Writes, execution and network need a policy. Result contracts are optional. Workspace tools reject symlink components and accept exact commands. Never treat these controls as OS isolation.
 - DeepSeek uses low reasoning effort by default, 8192 output tokens, a 120-second request timeout and retries for transient errors. The loop retains canonical argument comparison, repeat guidance, limits of three identical calls, six consecutive calls to one tool and 40 total calls, explicit truncated-argument recovery, usage accounting and cancellation. The default total token budget is checked between responses.
-- `server/api.ts` serves JSON and SSE on POST /api/agent and /api/agent/stream. Requests take message, optional sessionId and module (production by default or finance). Sessions persist whole turns up to 30 messages and 48k characters in data/sessions, with finance in a subdirectory. The UI remembers the module's session ID. data/runs.jsonl retains summary traces including prompt prefixes. data/events.jsonl stores step and tool receipts keyed by run ID. Keep data local and ignored.
+- `server/api.ts` serves JSON and SSE on POST /api/agent and /api/agent/stream. Requests take message, optional sessionId and module (production by default, finance or aster). Sessions persist whole turns up to 30 messages and 48k characters in data/sessions, with finance and aster in separate subdirectories. The UI remembers the module's session ID. data/runs.jsonl retains summary traces including prompt prefixes. data/events.jsonl stores step and tool receipts keyed by run ID. Keep data local and ignored.
 - GET /api/models serves validated specs and default runs. Installed packages are trusted application code. The API caches the catalogue until restart.
+
+### Aster data and knowledge
+
+- `fixtures/aster/` is the self-contained text snapshot for 2026-12-31. `src/aster/` loads 179 OKF concepts, 710 directed links and 23 CSV tables, rebuilds SQLite in memory and runs all 23 monthly metric queries. Vite emits a derived /aster.json. Restart dev and agent servers after fixture changes.
+- The Aster analyst has its own read-only binding. Search defaults to current pages. Keep expired, deprecated and draft evidence separate and preserve replacement links. Never put answer keys into the index, browser asset or provider prompt. Use `npm run eval:aster` offline. The optional --live flag sends evidence to DeepSeek for 48 blind runs.
+- All records are synthetic. Submonthly allocations cannot establish causality. Keep cents, euros, CSV percentage points and SQL fractions distinct. Use ratio-of-sums OEE. Five Forma watches refer to baseline. Apply one supplied December case at a time. Modeled gains exclude project costs and confer no approval.
+- The external lab is at `../aster-optics-okf/Aster-Optics`. Read START-HERE.md there. Use Python 3.10+ and seed 271828 with lab/generator/build.py, then run lab/validate.py on the generated tree. Import with `node scripts/import-aster.ts SOURCE NEW_DESTINATION` and review the diff including all SQL. Follow [the reproduction steps](docs/aster.md#reproduce-the-import). Keep the database binary outside the repo. This loader accepts trusted lab inputs only.
 
 ### Models and builder
 
@@ -93,17 +102,18 @@ npm ci
 npm run dev
 npm run agent
 npm run sim
+npm run eval:aster
 npm run verify
 ```
 
-The offline check covers the app, server, models and scripts with strict tsc, 44 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
+The offline check covers the app, server, models and scripts with strict tsc, 56 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
 
 ## Remaining roadmap
 
 1. **Harness and generation** — persisted review state, resumable checkpoints, redaction and retention policy, model revisions and rollback, evaluator diversity, diagram input, stronger isolation and independently authored invariants. Generalize beyond the fixed monitor renderer.
 2. **Modules** — versioned installation, durable approvals and session history UI. Extend the manifest policy to additional reviewed UI bundles and capability grants. Keep arbitrary imports out of the host.
 3. **Ingestion** — dedicated agent harness, immutable artifact store, audit trail, classification, routing, confidence gates, persistent review decisions and parsers for xlsx, parquet, PDF and email.
-4. **Knowledge and domains** — ontology, lineage, wiki, OKF import/export and verified links between production and financial models. Expand into Quality, Supply Chain, Workforce, Innovation, IT Operations and Strategy. Generate complete module scaffolds through review.
+4. **Knowledge and domains** — generalize the Aster reader into reviewed OKF import/export, editable wiki, ontology, lineage and verified links between production and financial models. Expand into Quality, Supply Chain, Workforce, Innovation, IT Operations and Strategy. Generate complete module scaffolds through review.
 5. **Studio** — common machine telemetry schema, replay beyond daily queues, generated scenes and further accessibility and board-device testing.
 6. **Hardening** — SQLite or database persistence, roles, authentication, deployment packaging and CI. The current API is local and unauthenticated.
 
@@ -122,7 +132,7 @@ The offline check covers the app, server, models and scripts with strict tsc, 44
 
 ## Open items / questions for the owner
 
-- OKF import/export profile confirmation (datapackage.json + CSV + Markdown assumption).
-- Demo dataset breadth beyond optics (synthetic company financials to feed Financial Insight).
+- OKF support beyond the supplied 0.3 Markdown and CSV profile, including export and review policy.
+- Mapping Aster monthly accounts to Financial Insight forecast assumptions and approval rules.
 - Packaging: keep web/local dev server or add Tauri desktop for board demo.
 - Auth/roles for enterprise deployment (out of scope for demo).

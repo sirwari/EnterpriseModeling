@@ -1,10 +1,10 @@
 # Meridian · Enterprise Modeling Suite
 
-Meridian is a local modeling studio for Nordlicht Optik, a fictional optics manufacturer. The executive workspace combines two seeded plant simulations, a separate cash forecast, model packages and read-only metric monitors. All demo inputs and targets are synthetic.
+Meridian is a local studio for two fictional manufacturers. [Aster Optics](docs/aster.md) brings together monthly accounts, nine production lines, a linked knowledge base and 23 SQL metrics. Nordlicht Optik supplies two seeded plant simulations and an independent cash forecast. All inputs and targets are synthetic.
 
 ## Run locally
 
-Use npm and Node 26 for the full workflow. The package declares Node 20 as a floor, but the scripts also need native TypeScript execution, JSON import attributes and the Node permission flags used by the builder. Node 20 alone cannot run those scripts.
+Use npm and Node 26 for the full workflow. The package declares Node 20 as a floor, but the scripts also need native TypeScript execution, built-in SQLite, JSON import attributes and the Node permission flags used by the builder. Node 20 alone cannot run those scripts.
 
 ```sh
 npm ci
@@ -20,7 +20,8 @@ The API reads the DeepSeek key from `DEEPSEEK_API_KEY` or `~/.openclaw/secrets/d
 
 | View | Try it |
 | --- | --- |
-| Executive overview | Compare station OEE, utilization, queues and output over 30 days. |
+| Executive overview | Open the Aster monthly close or inspect the independent Nordlicht 30-day simulation. |
+| Aster Optics | Read a board review, follow evidence, switch Forma watches and compare AA-02 recovery with extended recovery in December 2026. Scenario gains exclude investment costs. |
 | Production | Apply 90% coating availability to change output from 50,776 to 52,390. On Line B, use three alignment servers, pause playback and inspect daily queues. Each scenario starts from baseline. |
 | Financial insight | Change collection days and growth. Compare the 24-month cash path to baseline and inspect the ledger and contracts. The finance agent compares explicit assumptions independently of the sliders. |
 | Ingestion | Drop CSV, TSV or flat JSON up to 1 MB per file. Profiles, duplicate counts and possible PII flags stay in browser memory. No upload or knowledge write occurs. |
@@ -30,6 +31,7 @@ The API reads the DeepSeek key from `DEEPSEEK_API_KEY` or `~/.openclaw/secrets/d
 ## Verify
 
 - `npm run verify` runs strict typechecking, Vitest, both node:test model suites and the production build. `npm run sim` prints the seeded baselines.
+- `npm run eval:aster` compares plain and linked retrieval on 24 prompts and checks the SQL answer keys offline. See [Aster Optics](docs/aster.md) for regeneration, validation and the optional live evaluation.
 - For a WebGL smoke check, build, run `npm run preview -- --port 4173`, then `node scripts/visual-check.mjs`. Set `CHROMIUM_PATH` to a Playwright-compatible Chromium binary if the local macOS default is unavailable. Optional `STUDIO_URL` and `SHOT_DIR` override the preview URL and screenshot directory.
 - `node scripts/agent-ui-check.mjs` and `node scripts/scenario-ui-check.mjs` require dev, agent and a working provider. They make live calls. The [builder eval](docs/model-builder.md) also requires an explicit execution grant.
 

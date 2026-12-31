@@ -37,6 +37,7 @@ Data ingestion & validation  (separate module, own agent)
 
 | Path | Responsibility |
 | --- | --- |
+| src/aster/, fixtures/aster/ | Trusted OKF loader, in-memory SQLite, search, agent and Forma snapshot |
 | src/core/ | Module manifests, scope validation, lifecycle, metric catalogue |
 | src/harness/ | Tool policy, schema validation, providers, loop, history, workspace |
 | src/model/optics/ | Seeded flow and workshop kernels |
@@ -52,8 +53,10 @@ The studio runs manual scenarios in the browser. Production tools and the host
 share scenario functions. Financial Insight reads a separate cash-cycle
 simulation with synthetic assumptions. The API imports trusted installed
 packages for the Models view. No ingestion-to-model or plant-to-cash feed
-exists yet. Knowledge graph, wiki, OKF packages and database persistence
-remain design goals. See [demo physics](demo-manufacturer.md) and
+exists yet. The separate [Aster workspace](aster.md) reads a fixed OKF graph,
+wiki and monthly SQL results. The browser receives a derived snapshot and
+the API builds its own copy from the same fixture. General OKF import, export,
+editable knowledge and database persistence remain design goals. See [demo physics](demo-manufacturer.md) and
 [metric contracts](kpi-domains.md).
 
 ## Local module/1 profile

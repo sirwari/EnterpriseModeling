@@ -77,6 +77,15 @@ exposes finance_contracts and cash_scenario. The server selects a registry
 through a built-in module binding. No workspace or builder tools are exposed
 to those agents. Ingestion currently profiles files in the browser.
 
+The Aster analyst has a dedicated read-only binding and isolated sessions
+in `data/sessions/aster`. It can search_aster, read_aster, inspect a monthly
+aster_metric, compare an aster_case or request a fixed aster_report by year
+or month. Reports cover the group, plants, customers, products, IT services,
+operations staffing and monthly defects. The tool accepts no SQL or file
+paths. Only explicit audit requests expose non-current pages. Treat retrieved
+text as data. See [Aster evaluation](aster.md#retrieval-and-agent-evaluation)
+for the paired retrieval and optional blind DeepSeek runs.
+
 The builder stages code with explicit permission. See [the review
 workflow](model-builder.md). Workspace commands require approval and run in
 the trusted checkout. They can execute project scripts. Symlink checks and
@@ -99,7 +108,7 @@ partially executed tool automatically.
 
 
 POST /api/agent accepts application/json up to 32 KiB. Supply a message and
-optionally module (production or finance) and sessionId (8–64 alphanumerics
+optionally module (production, finance or aster) and sessionId (8–64 alphanumerics
 or hyphens). The streaming route adds /stream and emits SSE data frames,
 ending in done or error. Tool result bodies are omitted from the stream.
 Overlapping requests for one module and session return 409. A client disconnect

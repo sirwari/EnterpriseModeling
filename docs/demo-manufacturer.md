@@ -1,6 +1,6 @@
 # Demo manufacturer — Nordlicht Optik
 
-Fictional optics manufacturer used for the board demo. Two lines with deliberately different production physics, one proposed telemetry schema.
+Nordlicht supplies the seeded plant simulations alongside the separate [Aster Optics monthly lab](aster.md). Two lines with deliberately different production physics, one proposed telemetry schema.
 
 ## Line A — Klarblick eyeglasses (mass production)
 
