@@ -77,3 +77,34 @@ it("excludes historical evidence by default and scopes agent tools to the snapsh
   ]);
   expect((await createAsterAgent(provider).run("Compare recovery")).final).toBe("Modeled only");
 });
+
+it("provides period-bound numerical reports without exposing raw SQL", async () => {
+  const tools = asterTools(snapshot);
+  const report = (name: string, period: string) => tools.call("aster_report", { report: name, period });
+  expect(await report("customers", "2026")).toMatchObject({
+    result: { rows: expect.arrayContaining([expect.objectContaining({ name: "Nival Bridge", sales_eur: 31010844.99 })]) },
+  });
+  expect(await report("group", "2026")).toMatchObject({ result: { rows: [{ margin: expect.closeTo(0.12029445, 7) }] } });
+  expect(await report("plants", "2026-12")).toMatchObject({
+    result: { rows: [{ plant_id: "JE", sales_variance_eur: 532095.81 }, { plant_id: "DR" }, { plant_id: "AA" }] },
+  });
+  for (const name of ["defects", "services", "products"]) expect((await report(name, "2026-06")).ok).toBe(true);
+  expect((await report("defects", "2026")).ok).toBe(false);
+  expect((await report("group", "2027")).ok).toBe(false);
+  expect((await tools.call("aster_report", { report: "group", period: "2026", sql: "SELECT 1" })).ok).toBe(false);
+});
+
+it("isolates 48 blind agent runs and withholds rubric keys from provider context", async () => {
+  const provider = createMockProvider([{ content: "test completion" }]);
+  const rows = await evaluate(provider);
+  expect(provider.calls).toHaveLength(48);
+  for (const [i, call] of provider.calls.entries()) {
+    expect(call.messages).toHaveLength(2);
+    const input = JSON.parse(call.messages[1].content!);
+    expect(Object.keys(input).sort()).toEqual(["asOf", "pages", "question"]);
+    const row = rows[Math.floor(i / 2)];
+    const arm = i % 2 ? row.linked : row.plain;
+    expect(input.question).toBe(row.question);
+    expect(input.pages.map((p: { id: string }) => p.id)).toEqual([...arm.current, ...arm.archive]);
+  }
+});

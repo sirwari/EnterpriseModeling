@@ -1,3 +1,4 @@
+import { reportTool } from "./reports.ts";
 import { defineTool, ToolRegistry } from "../harness/tools.ts";
 import type { Concept, Wiki } from "./knowledge.ts";
 import { createSearch } from "./retrieve.ts";
@@ -26,6 +27,7 @@ export function asterTools(snapshot: Snapshot) {
   const { wiki, metrics, months, feeds } = snapshot;
   return new ToolRegistry({ tools: [
     searchTool(wiki),
+    reportTool(months),
     defineTool({
       name: "read_aster", description: "Read a concept by ID with evidence paths. Only use audit for non-current lifecycle context.",
       parameters: { type: "object", properties: { id: { type: "string" }, audit: { type: "boolean" } }, required: ["id"], additionalProperties: false },
