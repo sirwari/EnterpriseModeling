@@ -11,5 +11,11 @@ export type MicroappToHost =
   | { type: "forma/action"; action: string; payload?: unknown };
 
 export function isMicroappMessage(v: unknown): v is MicroappToHost {
-  return !!v && typeof v === "object" && typeof (v as any).type === "string" && (v as any).type.startsWith("forma/");
+  if (!v || typeof v !== "object" || !("type" in v)) return false;
+  switch (v.type) {
+    case "forma/ready": return true;
+    case "forma/query": return "dataset" in v && typeof v.dataset === "string" && "query" in v;
+    case "forma/action": return "action" in v && typeof v.action === "string";
+    default: return false;
+  }
 }

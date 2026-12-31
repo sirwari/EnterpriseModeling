@@ -1,4 +1,5 @@
 // Browser check for the live module agent (expects vite dev on 5173 and agent server on 8791).
+import assert from "node:assert/strict";
 import { chromium } from "playwright-core";
 import { homedir } from "node:os";
 
@@ -11,10 +12,11 @@ await page.goto("http://127.0.0.1:5173/", { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "Production", exact: true }).click();
 await page.locator("textarea").fill("What is the OEE of the coating station and the bottleneck? Brief.");
 await page.getByRole("button", { name: "Run with harness" }).click();
-await page.waitForFunction(() => document.body.innerText.includes("steps "), { timeout: 90000 });
+await page.waitForFunction(() => document.body.innerText.includes("steps "), undefined, { timeout: 90000 });
 await page.waitForTimeout(600);
 await page.screenshot({ path: "/tmp/ems-agent.png", fullPage: true });
 const answer = await page.locator(".agent").innerText();
 console.log("errors:", JSON.stringify(errors));
 console.log(answer.split("\n").slice(-6).join(" | ").slice(0, 900));
 await browser.close();
+assert.deepEqual(errors, []);

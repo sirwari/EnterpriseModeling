@@ -1,27 +1,39 @@
-// Example generated microapp: OEE monitor by line, rendered inside a sandboxed iframe.
-export const oeeMonitorHtml = `<!doctype html>
-<html><head><meta charset="utf-8"><style>
-  body { margin:0; padding:16px; background:#0f151d; color:#e8eef5; font-family:Inter,Arial,sans-serif; }
-  h1 { font-size:13px; font-weight:600; margin:0 0 12px; letter-spacing:.04em; color:#8b9aab; text-transform:uppercase; }
-  .row { display:grid; grid-template-columns: 120px 1fr 64px; gap:10px; align-items:center; margin:9px 0; font-size:13px; }
-  .track { height:10px; background:#223040; border-radius:5px; overflow:hidden; }
-  .fill { height:100%; border-radius:5px; transition: width .8s cubic-bezier(.2,.9,.2,1); }
-  .val { text-align:right; font-variant-numeric: tabular-nums; color:#e8eef5; }
-</style></head><body>
-<h1>OEE by line · microapp</h1><div id="bars"></div>
-<script>
-  function render(rows) {
-    const el = document.getElementById("bars");
-    el.innerHTML = rows.map(r => {
-      const pct = Math.round(r.oee * 100);
-      const color = pct >= 88 ? "#5cc98a" : pct >= 82 ? "#e0a045" : "#e0645a";
-      return '<div class="row"><span>' + r.name + '</span><div class="track"><div class="fill" style="width:0%;background:' + color + '"></div></div><span class="val">' + pct + '%</span></div>';
-    }).join("");
-    requestAnimationFrame(() => { el.querySelectorAll(".fill").forEach((f, i) => { f.style.width = Math.round(rows[i].oee * 100) + "%"; }); });
+// Fixed bundle. Imported manifests supply no executable content.
+export const monitorHtml = `<!doctype html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+body{margin:0;color:var(--ink);font:14px system-ui;font-variant-numeric:tabular-nums}
+section{padding:10px 0}strong{float:right}small{color:var(--muted)}
+div{height:5px;border-radius:4px;background:var(--line);margin:7px 0;overflow:hidden}
+i{display:block;height:100%;transform-origin:left;animation:grow .45s ease-out}
+@keyframes grow{from{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){i{animation:none}}
+</style>
+<body><script>
+const create = (tag, text) => {
+  const element = document.createElement(tag);
+  element.textContent = text || "";
+  return element;
+};
+addEventListener("message", event => {
+  if (event.source !== parent) return;
+  const msg = event.data;
+  if (msg?.type === "forma/theme") {
+    for (const [k,v] of Object.entries(msg.tokens)) document.body.style.setProperty("--" + k, v);
   }
-  addEventListener("message", (e) => {
-    const msg = e.data;
-    if (msg && msg.type === "forma/data" && msg.dataset === "oee-by-line") render(msg.payload.rows);
-  });
-  parent.postMessage({ type: "forma/ready" }, "*");
-</script></body></html>`;
+  if (msg?.type !== "forma/data" || msg.dataset !== "metrics") return;
+  document.body.replaceChildren(...msg.payload.map(({ name, value, target, unit, direction }) => {
+    const fmt = n => unit === "ratio" ? (n * 100).toFixed(1) + "%" : "€" + Math.round(n).toLocaleString("en-US");
+    const row = create("section");
+    const track = create("div"), fill = create("i");
+    const onTarget = direction === "higher" ? value >= target : value <= target;
+    fill.style.width = 100 * Math.max(0, value) / (unit === "ratio" ? 1 : Math.max(value, target)) + "%";
+    fill.style.background = onTarget ? "var(--accent)" : "var(--amber)";
+    track.append(fill);
+    row.append(create("strong", fmt(value)), create("span", name), track,
+      create("small", "Demo target " + (direction === "higher" ? "≥ " : "≤ ") + fmt(target)));
+    return row;
+  }));
+});
+parent.postMessage({ type: "forma/ready" }, "*");
+</script></body>`;

@@ -1,0 +1,56 @@
+import { cashCycleModel } from "../../models/cash-cycle/model.ts";
+import { metric } from "../core/metrics.ts";
+import { forecast, type Assumptions } from "../modules/finance/scenario.ts";
+import type { ModelResult } from "../models/types.ts";
+import { AgentPanel } from "./AgentPanel.tsx";
+import { Chart, Kpi, euro, integer } from "./shared.tsx";
+
+const baseline = forecast();
+export function Finance({ params, change, result, ids }: {
+  params: Required<Assumptions>; change: (value: Required<Assumptions>) => void; result: ModelResult; ids: string[];
+}) {
+  const contracts = ids.map(metric);
+  const difference = Number(result.summary.endingCash) - Number(baseline.summary.endingCash);
+  return <>
+    <div className="kpis">{contracts.map(m => <Kpi key={m.id} label={m.name}
+      value={euro(result.series[m.output].at(-1)!)} note={"M24 · target " + euro(m.target)} />)}</div>
+    <div className="row wide">
+      <section className="panel">
+        <div className="between"><h2>Closing cash</h2><b>{difference > 0 && "+"}{euro(difference)} vs baseline</b></div>
+        <p>Monthly balance · dashed line shows baseline</p>
+        <Chart data={result.series.cash} baseline={baseline.series.cash} label="Closing cash by month compared with baseline" />
+        <div className="between"><small>M01 · {euro(result.series.cash[0])}</small><small>M24 · {euro(result.series.cash.at(-1)!)}</small></div>
+      </section>
+      <section className="panel controls">
+        <h2>Forecast assumptions</h2>
+        <label>Days sales outstanding · {params.dsoDays} days
+          <input type="range" min="0" max="120" value={params.dsoDays} onChange={e => change({ ...params, dsoDays: +e.target.value })} />
+        </label>
+        <label>Monthly growth · {(params.growthRate * 100).toFixed(1)}%
+          <input type="range" min="-50" max="50" value={Math.round(params.growthRate * 1000)}
+            onChange={e => change({ ...params, growthRate: +e.target.value / 1000 })} />
+        </label>
+        <button onClick={() => change(financeDefaults)}>Reset assumptions</button>
+      </section>
+    </div>
+    <div className="row">
+      <section className="panel">
+        <h2>Metric contracts</h2><p>Synthetic targets · monthly values in EUR</p>
+        {contracts.map(m => <details key={m.id}><summary>{m.name}</summary><p>{m.formula}</p>
+          <small>{m.id} · {m.grain} · {m.owner} · {m.source} / {m.output} · target ≥ {euro(m.target)}</small>
+        </details>)}
+        <details><summary>Monthly ledger · EUR</summary>
+          <table><thead><tr><th>Month</th>{contracts.map(m => <th key={m.id}>{m.name}</th>)}</tr></thead>
+            <tbody>{result.series.cash.map((_, i) => <tr key={i}><td>{i + 1}</td>
+              {contracts.map(m => <td key={m.id}>{integer(result.series[m.output][i])}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </details>
+      </section>
+      <AgentPanel module="finance" />
+    </div>
+  </>;
+}
+
+const defaultValue = (key: string) => Number(cashCycleModel.spec.params.find(p => p.name === key)!.default);
+export const financeDefaults = { dsoDays: defaultValue("dsoDays"), growthRate: defaultValue("growthRate") };
