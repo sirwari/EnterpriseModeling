@@ -42,7 +42,7 @@ it("shows a keyboard launcher and renders the same dock on every route with offl
 
 it("renders monthly comparisons, coherent unit labels, drill-downs and an early history state", () => {
   const board = (month: string) => renderToStaticMarkup(createElement(Overview, {
-    data, baseline: data, state: { ...state, month }, aster: resources.aster, change: noop,
+    data, baseline: data, inspection: { select: noop }, state: { ...state, month }, aster: resources.aster, change: noop,
   }));
   const december = board("2026-12");
   for (const label of ["€49.51M", "150,465", "−2.3 pp", "December 2026 revenue", "Review recovery", "+5,117", "50,776"]) {
@@ -115,7 +115,7 @@ it("fails closed on offline, conflict and interrupted streams", async () => {
 
 it("keeps a single board brief and chart tab stop when panels move or disappear", () => {
   const render = (panels: typeof state.panels) => renderToStaticMarkup(createElement(Overview, {
-    data, baseline: data, state: { ...state, panels }, aster: resources.aster, change: noop,
+    data, baseline: data, inspection: { select: noop }, state: { ...state, panels }, aster: resources.aster, change: noop,
   }));
   for (const panels of [state.panels, [...state.panels].reverse(), ["performance"] as const]) {
     const html = render([...panels]);

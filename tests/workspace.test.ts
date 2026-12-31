@@ -121,3 +121,13 @@ it("keeps later Studio installations and valid feed pairs during undo", () => {
   expect(() => result.registry.active("output")).toThrow();
   expect(draft.next.registry.active("output").id).toBe("output");
 });
+
+it("keeps a pinned comparison distinct from the reporting close in the dock", () => {
+  const inspected = (selection: string) => parseContext(workspaceContext(start, data, resources,
+    { count: 0, quarantined: 0 }, [], selection));
+  expect(inspected("2026-03").entity).toBe("2026-12");
+  expect(inspected("2026-03").visible.join(" ")).toContain("2026-03 Aalen vs plan EUR");
+  expect(inspected("2026-03").visible.join(" ")).toContain("1044378.77");
+  expect(inspected("2025-03")).toEqual(context);
+  expect(inspected("2026-12")).toEqual(context);
+});

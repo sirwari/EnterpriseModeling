@@ -6,13 +6,17 @@ import { euro } from "./shared.tsx";
 
 export const periodName = (period: string, short = false) => new Date(period + "-01T00:00Z")
   .toLocaleDateString("en-GB", { month: short ? "short" : "long", year: short ? undefined : "numeric", timeZone: "UTC" });
-export const amount = (value: number) => "€" + (value / 1e6).toFixed(2) + "M";
+export const amount = (value: number) => (value < 0 ? "−€" : "€") + (Math.abs(value) / 1e6).toFixed(2) + "M";
 export const sign = (value: number) => value < 0 ? "−" : value > 0 ? "+" : "";
 export const variance = (value: number) => sign(value) + euro(Math.abs(value)).replace(/m$/, "M").replace(/k$/, "K");
 const absolute = (value: number) => variance(Math.abs(value)).replace(/^\+/, "");
 const exact = (v: number) => v.toLocaleString("en-IE", { style: "currency", currency: "EUR" });
 
-type CloseProps = { aster: Snapshot; months: string[]; change: Change };
+export interface Inspection {
+  selection?: string;
+  select: (month?: string) => void;
+}
+type CloseProps = { aster: Snapshot; months: string[]; change: Change; inspection: Inspection };
 
 function Optics() {
   // Overlapping elliptical sections of a lens. Decorative, never a data trace.
@@ -100,9 +104,9 @@ function Plot({ rows, index, select, hover, open }: {
   </div>;
 }
 
-export function Performance({ aster, months, change }: CloseProps) {
+export function Performance({ aster, months, change, inspection }: CloseProps) {
   const [windowSize, setWindow] = useState(12);
-  const [selection, select] = useState<string>();
+  const { selection, select } = inspection;
   const [preview, hover] = useState<number>();
   const rows = months.slice(-windowSize).map(m => monthlyClose(aster, m));
   const selected = rows.findIndex(row => row.period === selection);

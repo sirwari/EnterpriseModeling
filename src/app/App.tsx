@@ -84,6 +84,7 @@ export default function App() {
   const models = useModels();
   const [state, commit] = useState(initialWorkspace);
   const [reviews, update] = useState<Review[]>([]);
+  const [selection, select] = useState<string>();
   const [menu, toggleMenu] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const settings = useRef<HTMLDetailsElement>(null);
@@ -100,10 +101,12 @@ export default function App() {
   const resources = { aster: aster.data, models: models.cards.map(card => card.spec.id) };
   const context = workspaceContext(state, data, resources, {
     count: reviews.length, quarantined: reviews.filter(r => r.error).length,
-  }, models.cards.filter(c => !state.model || state.model === c.spec.id));
+  }, models.cards.filter(c => !state.model || state.model === c.spec.id), selection);
   const asterView = ["aster", "stations", "wiki"].includes(tab);
   const overview = tab === "executive";
   const showClose = state.panels.some(p => p === "indicators" || p === "performance");
+  const chartVisible = overview && state.panels.includes("performance");
+  useEffect(() => { select(undefined); }, [state.month, chartVisible]);
   const [narrow, resize] = useState(false);
   useEffect(() => {
     const media = matchMedia("(max-width: 1120px)");
@@ -209,14 +212,14 @@ export default function App() {
           <button className="link" onClick={() => change({ scenario: null })}>Reset to baseline</button>
         </div>}
       </header>
-      <main id="content">
+      <main id="content" tabIndex={-1}>
         {((overview && showClose) || asterView) && !aster.data && (aster.error ?
           <div className="panel between" role="alert"><div><h2>Monthly close unavailable</h2>{aster.error}</div><button onClick={aster.retry}>Retry</button></div>
           : <div className="panel loading" role="status">Loading Aster Optics…
             <div aria-hidden="true"><i/><i/><i/><i/></div>
           </div>)}
         {asterView && aster.data && <Aster data={aster.data} state={state} change={change} ask={() => show(true)} />}
-        {overview && <Overview state={state} aster={aster.data} data={data} baseline={{ flow: baseFlow, shop: baseShop }} change={change}/>}
+        {overview && <Overview inspection={{ selection, select }} state={state} aster={aster.data} data={data} baseline={{ flow: baseFlow, shop: baseShop }} change={change}/>}
         {tab === "production" && <>
           <div className="between switches simulator-tools">
             <div className="segmented" role="group" aria-label="Production line">

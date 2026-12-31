@@ -5,7 +5,7 @@ import { validateSchema } from "../harness/schema.ts";
 import { choice, commands, indicators, object, panels, routes, text, type Resources, type Workspace } from "./state.ts";
 
 export function workspaceContext(w: Workspace, data: Snapshot, resources: Resources, queue: { count: number; quarantined: number },
-  cards: { spec: ModelSpec; result: ModelResult | null }[] = []) {
+  cards: { spec: ModelSpec; result: ModelResult | null }[] = [], inspectedMonth?: string) {
   const { route, line, month, page, asterLine, feed, alternative, model } = w;
   const { aster } = resources;
   const visible: string[] = [];
@@ -20,6 +20,11 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
         ids.push("revenue");
         const close = monthlyClose(aster, month);
         add("Group revenue plan / variance EUR", close.plan + " / " + close.variance);
+        if (inspectedMonth && inspectedMonth !== month && aster.months.filter(m => m <= month).slice(-12).includes(inspectedMonth)) {
+          const inspected = monthlyClose(aster, inspectedMonth);
+          add("Chart inspection " + inspectedMonth + " actual / plan EUR", inspected.actual + " / " + inspected.plan);
+          for (const p of inspected.plants) add(inspectedMonth + " " + p.name + " vs plan EUR", p.variance);
+        }
         for (const f of aster.feeds.filter(f => f.period === month && ["baseline", "recovery"].includes(f.id))) {
           add("Station feed " + f.id + " output / EBIT EUR", f.good + " / " + f.ebit);
         }

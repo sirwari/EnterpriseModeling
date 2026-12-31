@@ -2,7 +2,7 @@ import type { Snapshot as Aster } from "../aster/snapshot.ts";
 import { metric, metricRows, type Snapshot } from "../core/metrics.ts";
 import { indicators, stationSelection, type Workspace } from "../workspace/state.ts";
 import { monthlyClose } from "../workspace/close.ts";
-import { Brief, Performance, amount, sign, variance, periodName } from "./Performance.tsx";
+import { type Inspection, Brief, Performance, amount, sign, variance, periodName } from "./Performance.tsx";
 import { Chart, delta, euro, integer, Monitor, percent } from "./shared.tsx";
 
 export type Change = (patch: Partial<Workspace>) => void;
@@ -34,7 +34,7 @@ function Indicators({ aster, months, change, ids }: CloseProps & { ids: Workspac
       (current - previous) * 100 / (rate ? 1 : Math.abs(previous));
     return <button className="indicator" key={id} onClick={() => change({ route: "aster", metric: id })}>
       <span className="metric-name">{title}</span>
-      <strong key={current}>{id === "output" || id === "shipped" ? integer(current) : rate ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
+      <strong>{id === "output" || id === "shipped" ? integer(current) : rate ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
       <span className="metric-change">{diff === null ? <small>{previous === undefined ? "First close" : "No comparison"}</small> : <span className={diff < 0 ? "down" : "up"}>
         {sign(diff) + Math.abs(diff).toFixed(1) + (rate ? " pp" : "%")}</span>}
         {diff !== null && <small>vs {periodName(months.at(-2)!, true)}</small>}
@@ -94,6 +94,7 @@ export function Operations({ data, change, state, baseline }: BoardProps) {
 }
 
 interface BoardProps {
+  inspection: Inspection;
   data: Snapshot; aster?: Aster; state: Workspace; change: Change; baseline: Pick<Snapshot, "flow" | "shop">;
 }
 export function Overview(props: BoardProps) {
@@ -112,7 +113,7 @@ export function Overview(props: BoardProps) {
       </section>;
       case "performance": return aster && <section key={id} className="performance">
         {first === id && summary}
-        <Performance key={state.month} {...{ aster, months, change }} />
+        <Performance inspection={props.inspection} key={state.month} {...{ aster, months, change }} />
         <Recovery {...{ aster, months, change }} />
       </section>;
       case "production": return <Operations key={id} {...props} />;
