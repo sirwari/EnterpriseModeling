@@ -1,3 +1,4 @@
+import { validateSchema, type JsonSchema } from "../harness/schema.ts";
 // model/1 contract: generated simulators implement this fixed interface.
 export type ParamType = "number" | "integer" | "boolean" | "string";
 
@@ -23,6 +24,7 @@ export interface ModelSpec {
   domain?: string;
   timeBase: string;
   horizon: number;
+  seriesAxis?: "time" | "station";
   params: ParamSpec[];
   outputs: OutputSpec[];
   invariants: InvariantSpec[];
@@ -40,41 +42,106 @@ export interface Model {
   simulate(params: Record<string, unknown>, opts?: SimulateOptions): ModelResult;
 }
 
-const ID_RE = /^[a-z][a-z0-9-]{1,47}$/;
+export const idPattern = /^[a-z][a-z0-9-]{1,47}$/;
+export const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const keyPattern = /^[a-zA-Z_][a-zA-Z0-9_-]*$/;
+const text: JsonSchema = { type: "string", minLength: 1 };
+const list = (properties: Record<string, JsonSchema>, required: string[]): JsonSchema => ({
+  type: "array", minItems: 1, items: { type: "object", properties, required, additionalProperties: false },
+});
+const schema: JsonSchema = {
+  type: "object", additionalProperties: false,
+  required: ["schema", "id", "version", "title", "description", "timeBase", "horizon", "params", "outputs", "invariants"],
+  properties: {
+    schema: { enum: ["model/1"] }, id: text, version: text, title: text,
+    description: { type: "string", minLength: 10 }, timeBase: text, domain: text,
+    horizon: { type: "integer", minimum: 1, maximum: 100000 },
+    seriesAxis: { enum: ["time", "station"] },
+    params: list({
+      name: text, type: { enum: ["integer", "number", "string", "boolean"] },
+      default: {}, unit: text, description: text, min: { type: "number" }, max: { type: "number" },
+    }, ["name", "type", "default"]),
+    outputs: list({ id: text, unit: text, description: text }, ["id", "unit"]),
+    invariants: list({ id: text, description: text }, ["id", "description"]),
+  },
+};
 
-export function validateModelSpec(spec: unknown): string[] {
-  const errors: string[] = [];
-  if (!spec || typeof spec !== "object") return ["spec must be an object"];
-  const s = spec as Record<string, any>;
-  if (s.schema !== "model/1") errors.push("schema must be 'model/1'");
-  if (typeof s.id !== "string" || !ID_RE.test(s.id)) errors.push("id must match " + ID_RE);
-  if (typeof s.version !== "string" || !s.version) errors.push("version is required");
-  if (typeof s.title !== "string" || !s.title) errors.push("title is required");
-  if (typeof s.description !== "string" || s.description.length < 10) errors.push("description must explain the model");
-  if (typeof s.timeBase !== "string" || !s.timeBase) errors.push("timeBase is required");
-  if (!Number.isInteger(s.horizon) || s.horizon <= 0) errors.push("horizon must be a positive integer");
-  if (!Array.isArray(s.params) || s.params.length === 0) errors.push("params must be a non-empty array");
-  else s.params.forEach((p: any, i: number) => {
-    if (!p || typeof p.name !== "string" || !/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(p.name)) errors.push("params[" + i + "].name invalid");
-    if (!["number", "integer", "boolean", "string"].includes(p?.type)) errors.push("params[" + i + "].type invalid");
-    if (p?.default === undefined) errors.push("params[" + i + "].default required");
-    if (p?.type === "number" && typeof p.default !== "number") errors.push("params[" + i + "].default must be number");
-  });
-  if (!Array.isArray(s.outputs) || s.outputs.length === 0) errors.push("outputs must be a non-empty array");
-  if (!Array.isArray(s.invariants) || s.invariants.length === 0) errors.push("invariants must be a non-empty array");
+function checkValue(param: ParamSpec, value: unknown) {
+  return validateSchema({ type: param.type, minimum: param.min, maximum: param.max }, value, param.name);
+}
+
+export function validateModelSpec(value: unknown): string[] {
+  const errors = validateSchema(schema, value);
+  if (errors.length) return errors;
+  const spec = value as ModelSpec;
+  if (!idPattern.test(spec.id)) errors.push("invalid model id");
+  if (!versionPattern.test(spec.version)) errors.push("version must be major.minor.patch");
+  if (!spec.title.trim() || !spec.timeBase.trim() || spec.description.trim().length < 10) errors.push("blank model metadata");
+  for (const group of [spec.params, spec.outputs, spec.invariants]) {
+    const seen = new Set<string>();
+    for (const item of group) {
+      const key = "name" in item ? item.name : item.id;
+      if (!keyPattern.test(key) || key in Object.prototype || key === "prototype") errors.push("invalid key: " + key);
+      if (seen.has(key)) errors.push("duplicate key: " + key);
+      seen.add(key);
+      if (item.description !== undefined && !item.description.trim()) errors.push(key + ": blank description");
+      if ("unit" in item && !item.unit?.trim()) errors.push(key + ": blank unit");
+    }
+  }
+  for (const p of spec.params) {
+    if (p.type === "number" || p.type === "integer") {
+      if (!p.unit) errors.push(p.name + ": unit required");
+      if (p.min !== undefined && p.max !== undefined && p.min > p.max) errors.push(p.name + ": inverted bounds");
+    } else if (p.min !== undefined || p.max !== undefined) errors.push(p.name + ": nonnumeric bounds");
+    errors.push(...checkValue(p, p.default));
+  }
   return errors;
 }
 
-export function validateModelResult(res: unknown, opts: { steps?: number } = {}): string[] {
-  const errors: string[] = [];
-  if (!res || typeof res !== "object") return ["result must be an object"];
-  const r = res as Record<string, any>;
-  if (!r.series || typeof r.series !== "object") errors.push("result.series required");
-  else for (const [k, v] of Object.entries(r.series)) {
-    if (!Array.isArray(v)) { errors.push("series." + k + " must be an array"); continue; }
-    if (v.some((x) => typeof x !== "number" || !Number.isFinite(x))) errors.push("series." + k + " must contain finite numbers");
-    if (opts.steps && v.length !== opts.steps) errors.push("series." + k + " length " + v.length + " != steps " + opts.steps);
+export function modelInputs(spec: ModelSpec, overrides: Record<string, unknown>, opts: SimulateOptions = {}) {
+  const params: Record<string, unknown> = Object.fromEntries(spec.params.map(p => [p.name, p.default]));
+  for (const [name, value] of Object.entries(overrides)) {
+    const param = spec.params.find(p => p.name === name);
+    if (!param) throw new Error("unknown parameter: " + name);
+    const errors = checkValue(param, value);
+    if (errors.length) throw new Error(errors.join("; "));
+    params[name] = value;
   }
-  if (!r.summary || typeof r.summary !== "object") errors.push("result.summary required");
+  if (opts.steps !== undefined && (!Number.isInteger(opts.steps) || opts.steps < 1 || opts.steps > 100000)) throw new Error("invalid steps");
+  if (opts.seed !== undefined && !Number.isSafeInteger(opts.seed)) throw new Error("invalid seed");
+  return params;
+}
+
+function record(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function validateModelResult(res: unknown, opts: { steps?: number; spec?: ModelSpec } = {}): string[] {
+  if (!record(res) || !record(res.series) || !record(res.summary)) return ["expected series and summary objects"];
+  const errors: string[] = [];
+  let length = opts.spec?.seriesAxis === "station" ? undefined : opts.steps;
+  for (const [name, values] of Object.entries(res.series)) {
+    if (!Array.isArray(values) || !values.length || !Array.from(values).every(Number.isFinite)) {
+      errors.push("series." + name + " must contain finite numbers");
+      if (!Array.isArray(values)) continue;
+    }
+    length ??= values.length;
+    if (values.length !== length) errors.push("series." + name + " length must equal " + length);
+  }
+  for (const [name, value] of Object.entries(res.summary)) {
+    if (!Number.isFinite(value) && typeof value !== "string") errors.push("invalid summary." + name);
+  }
+  for (const { id } of opts.spec?.outputs ?? []) {
+    if (!Object.hasOwn(res.series, id) && !Object.hasOwn(res.summary, id)) errors.push("missing output: " + id);
+  }
   return errors;
+}
+
+export function runChecked(model: Model, params: Record<string, unknown> = {}, opts: SimulateOptions = {}) {
+  const inputs = modelInputs(model.spec, params, opts);
+  const steps = opts.steps ?? model.spec.horizon;
+  const result = model.simulate(inputs, opts);
+  const errors = validateModelResult(result, { steps, spec: model.spec });
+  if (errors.length) throw new Error(errors.join("; "));
+  return result;
 }

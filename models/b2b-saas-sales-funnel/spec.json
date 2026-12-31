@@ -73,7 +73,7 @@
     },
     {
       "name": "qualificationLagMonths",
-      "type": "number",
+      "type": "integer",
       "unit": "months",
       "default": 1,
       "min": 0,
@@ -82,7 +82,7 @@
     },
     {
       "name": "opportunityLagMonths",
-      "type": "number",
+      "type": "integer",
       "unit": "months",
       "default": 1,
       "min": 0,
@@ -91,12 +91,20 @@
     },
     {
       "name": "closeLagMonths",
-      "type": "number",
+      "type": "integer",
       "unit": "months",
       "default": 2,
       "min": 0,
       "max": 24,
       "description": "Sales-cycle lag before an opportunity closes as won."
+    },
+    {
+      "name": "seasonMonths",
+      "unit": "months",
+      "type": "integer",
+      "default": 12,
+      "min": 1,
+      "max": 120
     }
   ],
   "outputs": [
@@ -132,7 +140,7 @@
     },
     {
       "id": "conversion-bounds",
-      "description": "Conversion rates lie in [0,1], so qualifiedLeads <= leads, opportunities <= qualifiedLeads and wonDeals <= opportunities in every month (conservation down the funnel)."
+      "description": "Each conversion is bounded by the size of its originating cohort after the configured lag."
     },
     {
       "id": "bookings-roll-forward",

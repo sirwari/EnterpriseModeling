@@ -1,5 +1,5 @@
 import type { Model } from "./types.ts";
-import { validateModelSpec } from "./types.ts";
+import { validateModelSpec, runChecked } from "./types.ts";
 import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE } from "../model/optics/simulator.ts";
 import { cashCycleModel } from "../../models/cash-cycle/model.ts";
 
@@ -12,7 +12,7 @@ export class ModelRegistry {
     if (typeof model.simulate !== "function") throw new Error("model must implement simulate()");
     const list = this.models.get(model.spec.id) ?? [];
     if (list.some((m) => m.spec.version === model.spec.version)) throw new Error("duplicate model " + model.spec.id + "@" + model.spec.version);
-    list.push(model);
+    list.push({ spec: model.spec, simulate: (params, opts) => runChecked(model, params, opts) });
     this.models.set(model.spec.id, list);
     return this;
   }
@@ -44,10 +44,10 @@ function opticsFlowModel(): Model {
       schema: "model/1", id: "optics-flow", version: "1.0.0",
       title: "Klarblick eyeglasses flow line",
       description: "Deterministic discrete-time flow line for the Nordlicht Optik eyeglasses line: 7 serial stations, buffers, failures, scrap at QC.",
-      domain: "production", timeBase: "minute", horizon: 43200,
+      domain: "production", timeBase: "minute", horizon: 43200, seriesAxis: "station",
       params: [
-        { name: "minutes", type: "integer", default: 43200, unit: "min", description: "Simulation horizon" },
-        { name: "seed", type: "integer", default: 7, description: "PRNG seed" },
+        { name: "minutes", type: "integer", min: 1, max: 100000, default: 43200, unit: "min", description: "Simulation horizon" },
+        { name: "seed", type: "integer", unit: "seed", default: 7, description: "PRNG seed" },
       ],
       outputs: [
         { id: "goodUnits", unit: "units" }, { id: "goodPerHour", unit: "units/h" }, { id: "yield", unit: "ratio" }, { id: "oee", unit: "ratio" },
@@ -58,8 +58,8 @@ function opticsFlowModel(): Model {
       ],
     },
     simulate(params, opts) {
-      const minutes = Number(params.minutes ?? opts?.steps ?? 43200);
-      const seed = Number(params.seed ?? opts?.seed ?? 7);
+      const minutes = Number(opts?.steps ?? params.minutes ?? 43200);
+      const seed = Number(opts?.seed ?? params.seed ?? 7);
       const r = simulateFlowLine(GLASSES_LINE, { minutes, seed });
       return {
         series: { stationOee: r.stations.map((s) => s.oee) },
@@ -75,10 +75,10 @@ function opticsShopModel(): Model {
       schema: "model/1", id: "optics-jobshop", version: "1.0.0",
       title: "Lumina microscope workshop",
       description: "Deterministic discrete-event job shop for the Nordlicht Optik microscope workshop: 6 stations, queues, rework loops, shifts.",
-      domain: "production", timeBase: "minute", horizon: 43200,
+      domain: "production", timeBase: "minute", horizon: 43200, seriesAxis: "station",
       params: [
-        { name: "minutes", type: "integer", default: 43200, unit: "min" },
-        { name: "seed", type: "integer", default: 11 },
+        { name: "minutes", type: "integer", min: 1, max: 100000, default: 43200, unit: "min" },
+        { name: "seed", type: "integer", unit: "seed", default: 11 },
       ],
       outputs: [
         { id: "completedUnits", unit: "orders" }, { id: "avgCycleMin", unit: "min" }, { id: "onTimeDelivery", unit: "ratio" }, { id: "wip", unit: "orders" },
@@ -89,8 +89,8 @@ function opticsShopModel(): Model {
       ],
     },
     simulate(params, opts) {
-      const minutes = Number(params.minutes ?? opts?.steps ?? 43200);
-      const seed = Number(params.seed ?? opts?.seed ?? 11);
+      const minutes = Number(opts?.steps ?? params.minutes ?? 43200);
+      const seed = Number(opts?.seed ?? params.seed ?? 11);
       const r = simulateJobShop(MICROSCOPE_LINE, { minutes, seed });
       return {
         series: { stationUtilization: r.stations.map((s) => s.utilization) },

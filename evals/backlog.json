@@ -1,0 +1,5 @@
+{
+  "id": "support-backlog",
+  "brief": "Build support-backlog, a deterministic 4 week helpdesk queue. Numeric parameters opening (12 tickets), arrivals (7 tickets/week), capacity (10 tickets/week). Serve min(available, capacity) each week including arrivals. Output series backlog at week end and served. Test flow conservation, bounds, determinism and sensitivity to capacity.",
+  "expected": { "backlog": [9, 6, 3, 0], "served": [10, 10, 10, 10] }
+}

@@ -43,3 +43,18 @@ Cash-flow / working-capital cycle; sales funnel and pipeline conversion; supply-
 - Hard-coded constants buried in logic (must be parameters).
 - Non-deterministic wall-clock/randomness or hidden environment reads.
 - Shipping a model without invariant tests or before the approval gate.
+
+## Local model/1 profile
+
+Use a numeric three-part version and a horizon of 1–100000 steps. Numeric
+parameters and declared outputs have units. Give each parameter, output and
+invariant a unique key within its list. Time series have one finite value per
+step. Set seriesAxis to "station" for cross-sectional optics vectors. Declare
+each required output by its series or summary key.
+
+The builder stages proposals separately from the trusted models directory.
+Only an explicit execution grant permits test or simulation dispatch. A
+successful default run, deterministic replay, passing node:test suite and
+separate installation approval are required before promotion. Installation
+never replaces an existing model. Review source before granting execution.
+Node permissions and timeouts reduce exposure but do not isolate hostile code.

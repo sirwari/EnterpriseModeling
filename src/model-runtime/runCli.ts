@@ -1,20 +1,22 @@
-// Runs a model module in a subprocess and prints its result as JSON.
-// Usage: node src/model-runtime/runCli.ts <path-to-model.ts> '<options-json>'
+// Runs a model from its package and verifies the exact declared contract.
+import { readFile } from "node:fs/promises";
+import { isDeepStrictEqual } from "node:util";
 import { pathToFileURL } from "node:url";
-import path from "node:path";
+import { runChecked, validateModelSpec, type Model } from "../models/types.ts";
 
-const [modelPath, optsJson] = process.argv.slice(2);
-if (!modelPath) { console.error("usage: runCli.ts <model.ts> [optionsJson]"); process.exit(2); }
-
+const [file, json = "{}"] = process.argv.slice(2);
 try {
-  const opts = optsJson ? JSON.parse(optsJson) : {};
-  const mod = await import(pathToFileURL(path.resolve(modelPath)).href);
-  const model = mod.model ?? mod.default;
-  if (!model || typeof model.simulate !== "function") throw new Error("module does not export a model with simulate()");
-  const params = { ...Object.fromEntries((model.spec?.params ?? []).map((p: { name: string; default: unknown }) => [p.name, p.default])), ...(opts.params ?? {}) };
-  const result = model.simulate(params, { steps: opts.steps, seed: opts.seed });
-  console.log(JSON.stringify(result));
-} catch (err) {
-  console.error(String((err as Error)?.message ?? err));
-  process.exit(1);
+  const url = pathToFileURL(file);
+  const spec = JSON.parse(await readFile(new URL("spec.json", url), "utf8"));
+  const errors = validateModelSpec(spec);
+  if (errors.length) throw new Error(errors.join("; "));
+  const { params = {}, steps = spec.horizon, seed, id } = JSON.parse(json);
+  if (id !== undefined && spec.id !== id) throw new Error("model id mismatch");
+  const mod = await import(url.href);
+  const model: Model = mod.model ?? mod.default;
+  if (!isDeepStrictEqual(spec, model?.spec)) throw new Error("exported spec differs from spec.json");
+  console.log(JSON.stringify(runChecked(model, params, { steps, seed })));
+} catch (error) {
+  console.error(String(error));
+  process.exitCode = 1;
 }

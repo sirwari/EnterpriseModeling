@@ -1,56 +1,24 @@
-import type { Model } from "../../src/models/types.ts";
-
-const DEFAULTS = {
-  monthlyRevenue: 4_200_000, growthRate: 0.01, grossMargin: 0.42, dsoDays: 52, dioDays: 61,
-  dpoDays: 45, opexPerMonth: 1_250_000, capexPerMonth: 180_000, taxRate: 0.28, startingCash: 3_000_000,
-};
+import { modelInputs, type Model, type ModelSpec } from "../../src/models/types.ts";
+import rawSpec from "./spec.json" with { type: "json" };
 
 export const cashCycleModel: Model = {
-  spec: {
-    schema: "model/1", id: "cash-cycle", version: "1.0.0",
-    title: "Working-capital cash cycle",
-    description: "Deterministic monthly cash-flow simulator for a product company: revenue growth, DSO/DIO/DPO working-capital dynamics, operating cash flow, capex, tax and ending cash.",
-    domain: "finance", timeBase: "month", horizon: 24,
-    params: [
-      { name: "monthlyRevenue", type: "number", unit: "EUR", default: 4_200_000, min: 0 },
-      { name: "growthRate", type: "number", unit: "ratio/month", default: 0.01, min: -0.5, max: 0.5 },
-      { name: "grossMargin", type: "number", unit: "ratio", default: 0.42, min: 0, max: 1 },
-      { name: "dsoDays", type: "number", unit: "days", default: 52, min: 0 },
-      { name: "dioDays", type: "number", unit: "days", default: 61, min: 0 },
-      { name: "dpoDays", type: "number", unit: "days", default: 45, min: 0 },
-      { name: "opexPerMonth", type: "number", unit: "EUR", default: 1_250_000, min: 0 },
-      { name: "capexPerMonth", type: "number", unit: "EUR", default: 180_000, min: 0 },
-      { name: "taxRate", type: "number", unit: "ratio", default: 0.28, min: 0, max: 1 },
-      { name: "startingCash", type: "number", unit: "EUR", default: 3_000_000 },
-    ],
-    outputs: [
-      { id: "revenue", unit: "EUR" }, { id: "ebit", unit: "EUR" }, { id: "ocf", unit: "EUR" }, { id: "fcf", unit: "EUR" },
-      { id: "cash", unit: "EUR" }, { id: "receivables", unit: "EUR" }, { id: "inventory", unit: "EUR" }, { id: "payables", unit: "EUR" },
-    ],
-    invariants: [
-      { id: "cash-rollforward", description: "cash[m] - cash[m-1] == fcf[m] for every month" },
-      { id: "fcf-definition", description: "fcf == ocf - capex for every month" },
-      { id: "non-negative-balances", description: "receivables, inventory and payables are never negative" },
-      { id: "determinism", description: "same params + seed produce identical results" },
-    ],
-  },
-
+  spec: rawSpec as ModelSpec,
   simulate(params, opts) {
-    const p = { ...DEFAULTS, ...params } as typeof DEFAULTS;
+    const p = modelInputs(this.spec, params, opts) as Record<string, number>;
     const months = opts?.steps ?? this.spec.horizon;
     const series: Record<string, number[]> = { revenue: [], ebit: [], ocf: [], fcf: [], cash: [], receivables: [], inventory: [], payables: [] };
 
     let cash = p.startingCash;
-    let prevAr = p.monthlyRevenue * (p.dsoDays / 30);
-    let prevInv = p.monthlyRevenue * (1 - p.grossMargin) * (p.dioDays / 30);
-    let prevAp = p.monthlyRevenue * (1 - p.grossMargin) * (p.dpoDays / 30);
+    let prevAr = p.monthlyRevenue * (p.dsoDays / p.daysPerMonth);
+    let prevInv = p.monthlyRevenue * (1 - p.grossMargin) * (p.dioDays / p.daysPerMonth);
+    let prevAp = p.monthlyRevenue * (1 - p.grossMargin) * (p.dpoDays / p.daysPerMonth);
 
     for (let m = 0; m < months; m++) {
       const revenue = p.monthlyRevenue * Math.pow(1 + p.growthRate, m);
       const cogs = revenue * (1 - p.grossMargin);
-      const ar = revenue * (p.dsoDays / 30);
-      const inv = cogs * (p.dioDays / 30);
-      const ap = cogs * (p.dpoDays / 30);
+      const ar = revenue * (p.dsoDays / p.daysPerMonth);
+      const inv = cogs * (p.dioDays / p.daysPerMonth);
+      const ap = cogs * (p.dpoDays / p.daysPerMonth);
 
       const collections = revenue - (ar - prevAr);
       const purchases = cogs + (inv - prevInv);

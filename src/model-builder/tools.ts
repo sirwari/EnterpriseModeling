@@ -3,16 +3,21 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { defineTool, type ToolDef } from "../harness/tools.ts";
-import { validateModelSpec, validateModelResult } from "../models/types.ts";
+import { idPattern, validateModelSpec, validateModelResult, type ModelSpec } from "../models/types.ts";
 
-const ID_RE = /^[a-z][a-z0-9-]{1,47}$/;
+import { createHash } from "node:crypto";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const CLI = path.resolve(HERE, "../model-runtime/runCli.ts");
 
 function runNode(args: string[], cwd: string, timeoutMs = 30_000): Promise<{ code: number; stdout: string; stderr: string }> {
   return new Promise((resolve) => {
-    execFile(process.execPath, args, { cwd, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024 }, (err, stdout, stderr) => {
-      resolve({ code: (err as any)?.code ?? 0, stdout: String(stdout), stderr: String(stderr) });
+    const reads = [cwd, CLI, path.resolve(HERE, "../models/types.ts"), path.resolve(HERE, "../harness/schema.ts")];
+    const flags = ["--permission", "--max-old-space-size=128", ...reads.map(file => "--allow-fs-read=" + file)];
+    execFile(process.execPath, [...flags, ...args], {
+      cwd, env: {}, timeout: timeoutMs, killSignal: "SIGKILL", maxBuffer: 8 * 1024 * 1024,
+    }, (err, stdout, stderr) => {
+      resolve({ code: err ? typeof err.code === "number" ? err.code : 1 : 0,
+        stdout: String(stdout), stderr: String(stderr || err?.message || "") });
     });
   });
 }
@@ -20,9 +25,27 @@ function runNode(args: string[], cwd: string, timeoutMs = 30_000): Promise<{ cod
 // Tools the harness uses to validate, write, run and test generated simulators.
 // Risk classes keep writes and execution behind the approval gate.
 export function createModelBuilderTools({ root }: { root: string }): ToolDef<any, any>[] {
-  const modelDir = (id: string) => {
-    if (!ID_RE.test(id)) throw new Error("invalid model id: " + id);
-    return path.join(root, "models", id);
+  const files = ["spec.json", "model.ts", "model.test.ts"];
+  const proposals = new Map<string, { dir: string; revision: string; ran: boolean; passed: boolean }>();
+  const digest = async (dir: string) => {
+    const hash = createHash("sha256");
+    for (const file of files) {
+      const full = path.join(dir, file);
+      if (!(await fs.lstat(full)).isFile()) throw new Error("expected regular file");
+      hash.update(JSON.stringify(await fs.readFile(full, "utf8")));
+    }
+    return hash.digest("hex");
+  };
+  const installed = (id: string) => {
+    if (!idPattern.test(id)) throw new Error("invalid model id: " + id);
+    return path.resolve(root, "models", id);
+  };
+  const directory = async (id: string) => {
+    const proposal = proposals.get(id);
+    const dir = proposal?.dir ?? installed(id);
+    if (!(await fs.lstat(dir)).isDirectory()) throw new Error("invalid model directory");
+    if (proposal && await digest(dir) !== proposal.revision) throw new Error("proposal changed; stage again");
+    return dir;
   };
 
   const validateSpec = defineTool({
@@ -43,7 +66,7 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
 
   const writeModel = defineTool({
     name: "write_model",
-    description: "Write a generated simulator into models/<id>/ (spec.json, model.ts, model.test.ts). Validates the spec and requires implementation to export a model implementing simulate().",
+    description: "Stage a generated simulator outside the installed registry (spec.json, model.ts, model.test.ts). Validates the spec and requires implementation to export a model implementing simulate().",
     risk: "write",
     parameters: {
       type: "object",
@@ -57,16 +80,25 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
       additionalProperties: false,
     },
     handler: async ({ id, spec, implementation, test }: { id: string; spec: unknown; implementation: string; test: string }) => {
-      const dir = modelDir(id);
+      installed(id);
       const errors = validateModelSpec(spec);
       if (errors.length) throw new Error("invalid spec: " + errors.join("; "));
+      if ((spec as ModelSpec).id !== id) throw new Error("spec id mismatch");
+      if (/Math\s*\.\s*random|\bDate\b|\bperformance\s*\.|\bfetch\s*\(|\bprocess\s*\.|node:/.test(implementation)) {
+        throw new Error("model must be pure and use a seeded RNG");
+      }
       if (!/simulate\s*\(/.test(implementation)) throw new Error("implementation must define simulate()");
-      if (!/node:test|vitest/.test(test)) throw new Error("test must be a test suite (node:test or vitest)");
-      await fs.mkdir(dir, { recursive: true });
+      if (!/node:test/.test(test)) throw new Error("test must use node:test");
+      const staging = path.resolve(root, ".proposals");
+      await fs.mkdir(staging, { recursive: true });
+      if (!(await fs.lstat(staging)).isDirectory()) throw new Error("invalid staging directory");
+      const dir = await fs.mkdtemp(path.join(staging, id + "-"));
       await fs.writeFile(path.join(dir, "spec.json"), JSON.stringify(spec, null, 2) + "\n", "utf8");
       await fs.writeFile(path.join(dir, "model.ts"), implementation, "utf8");
       await fs.writeFile(path.join(dir, "model.test.ts"), test, "utf8");
-      return { id, files: ["spec.json", "model.ts", "model.test.ts"], dir: path.relative(root, dir) };
+      const revision = await digest(dir);
+      proposals.set(id, { dir, revision, passed: false, ran: false });
+      return { id, files, revision, dir: path.relative(root, dir) };
     },
   });
 
@@ -86,14 +118,24 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
       additionalProperties: false,
     },
     handler: async ({ id, params, steps, seed }: { id: string; params?: Record<string, unknown>; steps?: number; seed?: number }) => {
-      const modelTs = path.join(modelDir(id), "model.ts");
-      await fs.access(modelTs);
-      const opts = JSON.stringify({ params: params ?? {}, steps, seed });
-      const out = await runNode(["--no-warnings", CLI, modelTs, opts], root);
-      if (out.code !== 0) throw new Error("model run failed: " + out.stderr.trim().slice(0, 800));
-      const result = JSON.parse(out.stdout);
-      const errors = validateModelResult(result, { steps });
+      const proposal = proposals.get(id);
+      if (proposal) proposal.ran = false;
+      const dir = await directory(id);
+      const opts = JSON.stringify({ id, params: params ?? {}, steps, seed });
+      const execute = async () => {
+        const out = await runNode(["--no-warnings", CLI, path.join(dir, "model.ts"), opts], dir);
+        if (out.code !== 0) throw new Error("model run failed: " + out.stderr.trim().slice(0, 800));
+        return out.stdout;
+      };
+      const raw = await execute();
+      const result = JSON.parse(raw);
+      const spec = JSON.parse(await fs.readFile(path.join(dir, "spec.json"), "utf8"));
+      const errors = validateModelResult(result, { steps: steps ?? spec.horizon, spec });
       if (errors.length) throw new Error("invalid model result: " + errors.join("; "));
+      if (proposal) {
+        if (raw !== await execute()) throw new Error("deterministic replay failed");
+        proposal.ran = !Object.keys(params ?? {}).length && (steps ?? spec.horizon) === spec.horizon && seed === undefined;
+      }
       return result;
     },
   });
@@ -109,12 +151,36 @@ export function createModelBuilderTools({ root }: { root: string }): ToolDef<any
       additionalProperties: false,
     },
     handler: async ({ id }: { id: string }) => {
-      const testFile = path.join(modelDir(id), "model.test.ts");
-      await fs.access(testFile);
-      const out = await runNode(["--no-warnings", "--test", testFile], root, 60_000);
-      return { id, passed: out.code === 0, code: out.code, output: (out.stdout + out.stderr).slice(-4000) };
+      const proposal = proposals.get(id);
+      if (proposal) proposal.passed = false;
+      const dir = await directory(id);
+      const out = await runNode(["--no-warnings", "--test", "--test-isolation=none", "--test-reporter=tap", "model.test.ts"], dir, 60_000);
+      const passed = out.code === 0 && /^# pass [1-9]\d*$/m.test(out.stdout) && !/^# (skipped|todo) [1-9]/m.test(out.stdout);
+      if (proposal) proposal.passed = passed;
+      return { id, passed, code: out.code, output: (out.stdout + out.stderr).slice(-4000) };
     },
   });
 
-  return [validateSpec, writeModel, runModel, testModel];
+  const install = defineTool({
+    name: "install_model", risk: "write",
+    description: "Promote an approved, verified proposal by exact revision. Never replaces an existing package.",
+    parameters: { type: "object", properties: { id: { type: "string" }, revision: { type: "string" } },
+      required: ["id", "revision"], additionalProperties: false },
+    handler: async ({ id, revision }: { id: string; revision: string }) => {
+      const proposal = proposals.get(id);
+      if (!proposal?.ran || !proposal.passed || proposal.revision !== revision) throw new Error("verified revision required");
+      const dir = await directory(id);
+      const target = installed(id);
+      await fs.mkdir(path.dirname(target), { recursive: true });
+      if (!(await fs.lstat(path.dirname(target))).isDirectory()) throw new Error("invalid install root");
+      if ((await fs.readdir(path.dirname(target))).includes(id) || ["optics-flow", "optics-jobshop", "cash-cycle"].includes(id)) {
+        throw new Error("model already installed");
+      }
+      if ((await fs.readdir(dir)).length !== files.length) throw new Error("unexpected files");
+      await fs.rename(dir, target);
+      proposals.delete(id);
+      return { id, revision, installed: true };
+    },
+  });
+  return [validateSpec, writeModel, runModel, testModel, install];
 }

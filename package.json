@@ -11,7 +11,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "sim": "node src/model/optics/demo.ts",
-    "agent": "node --no-warnings server/agent-server.ts"
+    "agent": "node --no-warnings server/agent-server.ts",
+    "test:models": "node --test models/*/model.test.ts",
+    "verify": "npm run typecheck && npm test && npm run test:models && npm run build"
   },
   "engines": {
     "node": ">=20"

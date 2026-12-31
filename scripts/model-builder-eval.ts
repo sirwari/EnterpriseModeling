@@ -1,19 +1,26 @@
-// Live eval: agent builds a brand-new deterministic simulator from a brief.
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import fixture from "../evals/backlog.json" with { type: "json" };
 import { createModelBuilderAgent } from "../src/modules/model-builder/agent.ts";
+import type { ModelResult } from "../src/models/types.ts";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const brief = process.argv[2] ?? "Build a deterministic monthly sales-funnel simulator for a B2B SaaS company: leads, qualified leads, opportunities, won deals, with stage conversion rates and average deal size as parameters. Output series for pipeline and bookings, plus summary (total bookings, win rate). Add invariants (all non-negative, conversion bounds) and tests.";
-
-const agent = createModelBuilderAgent({ root });
-const t0 = Date.now();
-const r = await agent.run(brief, {
-  onEvent: (e) => {
-    if (e.type === "tool_start") console.log("[tool]", e.name, e.args.slice(0, 140));
-    if (e.type === "tool_end") console.log("  ->", e.ok ? "ok " + JSON.stringify(e.name === "validate_model_spec" ? (e.result as any) : { ok: true }).slice(0, 300) : "ERROR: " + e.error?.slice(0, 200));
-    if (e.type === "step") console.log("[step]", e.step);
-  },
-});
-console.log("\n--- final ---\n" + (r.final ?? "(none)"));
-console.log(JSON.stringify({ steps: r.steps, stopped: r.stopped, usage: r.usage, seconds: Math.round((Date.now() - t0) / 1000) }));
+// Live generation is opt-in. Never install code from this eval.
+if (!process.argv.includes("--execute-proposal")) throw new Error("Pass --execute-proposal to grant temporary writes and restricted model/test execution");
+const root = await mkdtemp(join(tmpdir(), "meridian-eval-"));
+try {
+  const agent = createModelBuilderAgent({ root, approve: ({ tool }) =>
+    ["validate_model_spec", "write_model", "run_model", "test_model"].includes(tool) });
+  let series: ModelResult["series"] = {};
+  const result = await agent.run(fixture.brief, { onEvent(event) {
+    if (event.type !== "tool_end") return;
+    console.log(event.name, event.ok ? "ok" : event.error);
+    if (event.name === "run_model" && event.ok) series = (event.result as ModelResult).series;
+  } });
+  console.log(result.stopped, result.modelId, result.usage);
+  if (!result.verified || result.stopped !== "final" || !result.final?.trim() || result.modelId !== fixture.id ||
+    !Object.entries(fixture.expected).every(([key, values]) => isDeepStrictEqual(series[key], values))) {
+    throw new Error("builder regression: expected verified fixture outputs and a final summary");
+  }
+} finally { await rm(root, { recursive: true }); }
