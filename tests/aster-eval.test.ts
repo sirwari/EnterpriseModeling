@@ -2,10 +2,22 @@ import { it, expect } from "vitest";
 import { createMockProvider } from "../src/harness/provider.ts";
 import { createAsterAgent } from "../src/aster/agent.ts";
 import { buildSnapshot } from "../src/aster/snapshot.ts";
+import { createSearch } from "../src/aster/retrieve.ts";
 import { asterTools, compareFeed } from "../src/aster/tools.ts";
 import { evaluate } from "../scripts/aster-eval.ts";
 
 const snapshot = buildSnapshot();
+
+it("keeps exact IDs first and prioritizes linked entity codes mentioned in operating records", () => {
+  const search = createSearch(snapshot.wiki);
+  for (const { id, status } of snapshot.wiki.concepts) {
+    const result = search(id, { follow: true });
+    if (status === "current") expect(result.current[0]?.id).toBe(id);
+    else expect(result.current.some(page => page.id === id)).toBe(false);
+  }
+  const line = search("lines/aa-02", { follow: true }).current;
+  expect(line[1].id).toBe("stations/aa-02-coa");
+});
 
 it("binds every SQL contract to its OKF metric and 24 group observations", () => {
   expect(snapshot.metrics).toHaveLength(23);
@@ -88,7 +100,13 @@ it("provides period-bound numerical reports without exposing raw SQL", async () 
   expect(await report("plants", "2026-12")).toMatchObject({
     result: { rows: [{ plant_id: "JE", sales_variance_eur: 532095.81 }, { plant_id: "DR" }, { plant_id: "AA" }] },
   });
-  for (const name of ["defects", "services", "products"]) expect((await report(name, "2026-06")).ok).toBe(true);
+  expect(await report("operations", "2026-09")).toMatchObject({
+    result: { rows: expect.arrayContaining([expect.objectContaining({ plant_id: "DR", absence: expect.closeTo(0.12398858, 7) })]) },
+  });
+  expect(await report("defects", "2026-12")).toMatchObject({
+    result: { rows: expect.arrayContaining([expect.objectContaining({ line_id: "AA-02", line_total: 280 })]) },
+  });
+  for (const name of ["services", "products"]) expect((await report(name, "2026-06")).ok).toBe(true);
   expect((await report("defects", "2026")).ok).toBe(false);
   expect((await report("group", "2027")).ok).toBe(false);
   expect((await tools.call("aster_report", { report: "group", period: "2026", sql: "SELECT 1" })).ok).toBe(false);

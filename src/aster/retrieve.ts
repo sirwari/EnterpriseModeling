@@ -13,6 +13,7 @@ export function createSearch(wiki: Wiki) {
   const pages = new Map(wiki.concepts.map(page => [page.id, page]));
   const frequency = new Map<string, number>();
   const backlinks = new Map<string, Set<string>>();
+  const mentions = new Map<string, Set<string>>();
   const index = wiki.concepts.map(page => {
     const terms = new Map<string, number>();
     const add = (text: string, weight: number) => {
@@ -22,7 +23,9 @@ export function createSearch(wiki: Wiki) {
     add(page.type, 4);
     add(page.title, 5);
     add(page.description, 3);
-    add(page.body.split("## Related knowledge")[0].replace(/\]\([^)]+\)/g, "]"), 1);
+    const body = page.body.split("## Related knowledge")[0].replace(/\]\([^)]+\)/g, "]");
+    mentions.set(page.id, new Set(tokens(body)));
+    add(body, 1);
     for (const term of terms.keys()) frequency.set(term, (frequency.get(term) ?? 0) + 1);
     for (const id of page.links) {
       if (!backlinks.has(id)) backlinks.set(id, new Set());
@@ -45,7 +48,9 @@ export function createSearch(wiki: Wiki) {
       }, 0);
       if (score) scores.set(page.id, score);
     }
-    const rank = (a: Concept, b: Concept) => (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || a.id.localeCompare(b.id);
+    const exact = query.trim().toLowerCase();
+    const rank = (a: Concept, b: Concept) => Number(b.id === exact) - Number(a.id === exact)
+      || (scores.get(b.id) ?? 0) - (scores.get(a.id) ?? 0) || a.id.localeCompare(b.id);
     const matches = wiki.concepts.filter(p => scores.has(p.id)).sort(rank);
     const current = matches.filter(p => p.status === "current");
     const archive = options.audit ? matches.filter(p => p.status !== "current").slice(0, 3) : [];
@@ -61,7 +66,10 @@ export function createSearch(wiki: Wiki) {
         const page = pages.get(id);
         if (!page || page.status !== "current") continue;
         expanded.set(id, page);
-        const weight = seed.replacement === id ? 2 : catalogs.includes(id) ? 1.25 / Math.sqrt(catalogs.length)
+        // Explicit entity codes in the text carry more evidence than a generic related link.
+        const code = id.split("/").at(-1)!;
+        const named = /\d/.test(code) && mentions.get(seed.id)?.has(code);
+        const weight = seed.replacement === id ? 2 : named ? 1.5 : catalogs.includes(id) ? 1.25 / Math.sqrt(catalogs.length)
           : seed.links.includes(id) ? 1 : 0.45;
         bonus.set(id, (bonus.get(id) ?? 0) + weight * scores.get(seed.id)! / (2 + i));
       }
