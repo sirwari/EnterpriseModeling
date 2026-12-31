@@ -4,6 +4,22 @@ The studio's colour tokens come from the sibling palette library `haishoku-souka
 
 ## Themes
 
+Final pair, cool and contemporary with dark blue as a core role:
+
+| Theme | Palettes | Roles |
+| --- | --- | --- |
+| **Paper** (default) | `ao-shiro` + `wada-119` | paper Shiro `#ffffff` · ink Dark Tyrian Blue `#12354e` · accent Ao teal `#3a7d7b` · panel `#f5f8fa` |
+| **Midnight** | `wada-139` Salvia Blue & Deep Indigo | paper Deep Indigo `#051230` · panel `#0b1d44` · ink `#e9eef7` · accent Salvia Blue `#97acc8` |
+
+Shared rail tokens: night `#0b1d44`, rail accent Salvia Blue `#97acc8`, rail text `#e9eef7`, focus `#1a3160`.
+
+Status/support colours: positive `#1a7444` / midnight `#62c6bf` (wada-189), goal `#bb7125` / `#e0b740` (wada-325), error `#a62c37` / `#f06a4a` (wada-340).
+
+Accent ids: `teal` (default), `indigo` (`#1e4b8a` / `#9fb6ff`), `clay` (`#b06a2c` / `#f2b07a`).
+
+
+## Earlier / alternate themes
+
 | Theme | Palette | Roles |
 | --- | --- | --- |
 | **Paper** (default) | `kurenai-kon` · Crimson & Navy | paper Gofun `#f4eee0` · ink Kon `#1b2a4e` · accent Kurenai `#9a2a2a` · panel `#fbf6ea` |
@@ -23,7 +39,7 @@ Status/support colours (Haishoku colours): positive `#1a7444` (wada-313) / midni
 
 ## 3D scene
 
-`src/app/Production3D.tsx` uses the same palette family: labels Gofun `#f4eee0`, muted `#b6bfd0`, good `#62c6bf`, warning `#e0b740`, critical `#f06a4a`, accent/conveyor Daidai `#f28c28`, floor navy `#24365a`, grid `#2a3a5c` / `#1c2a44`.
+`src/app/Production3D.tsx` uses the same cool palette family: labels `#eef5f7`, muted `#9fb6c6`, good `#62c6bf`, warning `#e0b740`, critical `#f06a4a`, accent/conveyor `#a5c8d1`, floor `#18415d`, grid `#1e4259` / `#12354e`.
 
 ## Motion
 
@@ -31,4 +47,4 @@ Spring `cubic-bezier(.2,.82,.22,1)` transitions; reveals, bars and tracks animat
 
 ## Changing the scheme
 
-Edit the token blocks at the top of `src/app/styles.css` (and the 3D colour constants). Keep to a named palette pair from `haishoku-soukan-palettes/data/palettes.json` so contrast ratios stay defensible (Paper: ink-on-surface 13.9, accent-on-surface 7.2; Midnight: cream-on-navy 12.2, orange-on-navy 5.8).
+Edit the token blocks at the top of `src/app/styles.css` (and the 3D colour constants). Keep to a named palette pair from `haishoku-soukan-palettes/data/palettes.json` so contrast ratios stay defensible (Paper ao-shiro: sumi-on-white 17.0, Ao-on-white 4.7; Midnight wada-119: light-on-tyrian 6.8).

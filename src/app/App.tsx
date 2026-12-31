@@ -152,7 +152,7 @@ export default function App() {
         <span className="badge">Synthetic demo</span>
         <div className="header-actions">
           <button className="theme" aria-label="Toggle dark theme" aria-pressed={state.theme === "midnight"}
-            title={state.theme === "paper" ? "Paper theme · Kurenai-Kon palette (Haishoku Soukan)" : "Midnight theme · Daidai-Kon palette (Haishoku Soukan)"}
+            title={state.theme === "paper" ? "Paper theme · Ao & White with Dark Tyrian Blue ink (Haishoku Soukan)" : "Midnight theme · Deep Indigo & Salvia Blue (Haishoku Soukan)"}
             onClick={() => change({ theme: state.theme === "paper" ? "midnight" : "paper" })}>
             <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7">
               <path d="M21 14A9 9 0 0 1 10 3 9 9 0 1 0 21 14Z"/>

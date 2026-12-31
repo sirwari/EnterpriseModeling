@@ -1,32 +1,32 @@
 /* Design tokens from the Haishoku Soukan palette library (sibling repo haishoku-soukan-palettes).
-   Rail tokens are shared by both themes: Kon navy #142747, Gofun cream #f4eee0, Daidai orange #f28c28. */
+   Core roles: Dark Tyrian Blue #12354e (wada-119), Deep Indigo #051230 (wada-139), Ao teal #3a7d7b and White #ffffff (ao-shiro), Salvia Blue #97acc8 (wada-139). */
 :root {
   font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
-  --night: #142747; --sea: #f28c28; --rail: #e6dcc4; --on-night: #f4eee0;
-  --rail-focus: #243a63; --stage: #1f3358;
+  --night: #0b1d44; --sea: #97acc8; --rail: #c6d3e7; --on-night: #e9eef7;
+  --rail-focus: #1a3160; --stage: #142a58;
   --radius: 16px; --ease: cubic-bezier(.2,.82,.22,1);
 }
-/* Paper theme — palette "kurenai-kon" (Crimson & Navy): Gofun #f4eee0 · Kon #1b2a4e · Kurenai #9a2a2a */
+/* Paper theme — white/Ao surfaces (ao-shiro) with Dark Tyrian Blue #12354e ink (wada-119) and Ao teal #3a7d7b accent. */
 .app {
-  --paper: #f4eee0; --panel: #fbf6ea; --ink: #1b2a4e; --muted: #5d657c; --line: #d9d0bb;
-  --accent: #9a2a2a; --on-accent: #fbf6ea; --positive: #1a7444; --goal: #bb7125;
-  --amber: #9c5a1e; --warm: #f6e3cf; --error: #a62c37; --shadow: #1b2a4e14;
+  --paper: #ffffff; --panel: #f5f8fa; --ink: #12354e; --muted: #5a6e80; --line: #d6e0e8;
+  --accent: #3a7d7b; --on-accent: #ffffff; --positive: #1a7444; --goal: #bb7125;
+  --amber: #9c5a1e; --warm: #eaf1f4; --error: #a62c37; --shadow: #12354e12;
   --gap: 18px; --pad: 22px; --rail-size: 218px;
   --soft: color-mix(in srgb,var(--accent) 8%,var(--panel));
   --plot: var(--accent);
   background: var(--paper); color: var(--ink);
   min-height: 100dvh; display: grid; grid-template-columns: var(--rail-size) minmax(0,1fr);
 }
-.app[data-accent=indigo] { --accent: #2f4a8a }
+.app[data-accent=indigo] { --accent: #1e4b8a }
 .app[data-accent=clay] { --accent: #b06a2c }
-/* Midnight theme — palette "daidai-kon" (Bitter Orange & Navy): Kon #1b2a4e · Gofun #f4eee0 · Daidai #f28c28
-   Support roles from wada-325 (Naples Yellow #e2b540), wada-189 (Glaucous Green #62c6bf), wada-340 (Peach Red #f15a30). */
+/* Midnight theme — palette "wada-139" Salvia Blue & Deep Indigo: background #051230, accent #97acc8.
+   Support roles: wada-189 Glaucous Green #62c6bf, wada-325 Naples Yellow #e2b540, wada-340 Peach Red #f15a30. */
 .app[data-theme=midnight] {
   color-scheme: dark;
-  --paper: #1b2a4e; --panel: #22345c; --ink: #f4eee0; --muted: #b6bfd0; --line: #3a4a72;
-  --accent: #f28c28; --positive: #62c6bf; --on-accent: #1b2a4e; --amber: #f0b25e; --warm: #4a3a2a;
+  --paper: #051230; --panel: #0b1d44; --ink: #e9eef7; --muted: #9aabc4; --line: #253762;
+  --accent: #97acc8; --positive: #62c6bf; --on-accent: #051230; --amber: #f0b25e; --warm: #16264a;
   --goal: #e0b740; --error: #f06a4a; --shadow: #0003;
 }
 .app[data-theme=midnight][data-accent=indigo] { --accent: #9fb6ff }
