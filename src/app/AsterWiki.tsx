@@ -29,7 +29,7 @@ function Article({ page }: { page: Concept }) {
 export function AsterWiki({ data, id, select }: { data: Snapshot; id: string; select: (id: string) => void }) {
   const [query, setQuery] = useState("");
   const [follow, setFollow] = useState(true);
-  const [audit, setAudit] = useState(false);
+  const [audit, setAudit] = useState(() => data.wiki.concepts.find(c => c.id === id)?.status !== "current");
   const { wiki } = data;
   const search = useMemo(() => createSearch(wiki), [wiki]);
   const pages = useMemo(() => new Map(wiki.concepts.map(c => [c.id, c])), [wiki]);

@@ -1,53 +1,42 @@
-import { Aster, AsterSummary, useAster } from "./Aster.tsx";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { Aster, useAster } from "./Aster.tsx";
+import { lazy, Suspense, useEffect, useRef, useMemo, useState } from "react";
 import { GLASSES_LINE, MICROSCOPE_LINE, simulateFlowLine, simulateJobShop } from "../model/optics/simulator.ts";
 import { flowScenario, shopScenario, type Scenario } from "../modules/production/scenario.ts";
 import { forecast } from "../modules/finance/scenario.ts";
-import { metric, metricRows, type Snapshot } from "../core/metrics.ts";
-import { ModuleRegistry } from "../core/modules.ts";
-import { Chart, Kpi, Monitor, integer, percent, delta, euro } from "./shared.tsx";
+import { metricRows, type Snapshot } from "../core/metrics.ts";
+import { initialWorkspace, panels, type Route } from "../workspace/state.ts";
+import { workspaceContext } from "../workspace/context.ts";
+import { Overview, periodName, type Change } from "./Overview.tsx";
+import { Monitor, integer, percent, delta } from "./shared.tsx";
 import { AgentPanel } from "./AgentPanel.tsx";
-import { Finance, financeDefaults } from "./Finance.tsx";
-import { Models, Studio, Inbox, type Review } from "./Studio.tsx";
+import { Finance } from "./Finance.tsx";
+import { ModelList, Studio, Inbox, useModels, type Review } from "./Studio.tsx";
 
 const Production3D = lazy(() => import("./Production3D.tsx").then(m => ({ default: m.Production3D })));
 const baseFlow = simulateFlowLine();
 const baseShop = simulateJobShop();
 const views = {
-  executive: ["Executive overview", "Synthetic enterprise snapshots and independent plant simulations", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
+  executive: ["Executive overview", "Aster Optics · Monthly close and change from prior month", "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"],
   aster: ["Aster Optics", "Enterprise knowledge lab · January 2025 – December 2026", "M3 4h7l2 2 2-2h7v15h-7l-2 2-2-2H3z M12 6v15"],
+  stations: ["Station feeds", "Aster Optics · monthly operating assumptions and modeled sensitivities", "M4 20V8h4v12zm6 0V4h4v16zm6 0V11h4v9z"],
+  wiki: ["Knowledge wiki", "Aster Optics · follow sources and inspect lifecycle status", "M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"],
   production: ["Production", "Select a line and compare capacity against the 30-day baseline.", "M3 21V9l6 4V9l6 4V3h5l1 18z M7 17h1m4 0h1m4 0h1"],
   finance: ["Financial insight", "24-month cash cycle · independent synthetic assumptions · EUR", "M3 20V4m0 16h18 M7 15l4-5 4 2 6-8"],
   ingestion: ["Ingestion", "Local file review · inspect data quality before import", "M3 14v6h18v-6 M12 3v12m-5-5 5 5 5-5"],
   models: ["Models", "Default runs · parameters, outputs and invariant definitions", "M12 2 2 7l10 5 10-5z M2 12l10 5 10-5M2 17l10 5 10-5"],
   studio: ["Tool studio", "Review module permissions and activate read-only monitors.", "M3 6h6m4 0h8M3 18h10m4 0h4M9 3h4v6H9zM13 15h4v6h-4z"],
 };
-type Tab = keyof typeof views;
 
-function Overview({ data, scenario, open }: { data: Snapshot; scenario: Scenario | null; open: (tab: Tab) => void }) {
-  const { flow, shop, finance } = data;
-  return <>
-    <div className="kpis">
-      <Kpi label="Good output · A" value={integer(flow.goodUnits)}
-        note={scenario?.line === "a" ? delta(flow.goodUnits - baseFlow.goodUnits) + " vs baseline" : percent(flow.yield) + " yield"} />
-      <Kpi label="Mean station OEE · A" value={percent(metric("flow.oee").read(data))} note={"Bottleneck · " + flow.bottleneck} />
-      <Kpi label="Completed orders · B" value={integer(shop.completedUnits)}
-        note={scenario?.line === "b" ? delta(shop.completedUnits - baseShop.completedUnits) + " vs baseline" : shop.wip + " in progress"} />
-      <Kpi label="On-time delivery · B" value={percent(shop.onTimeDelivery)} note={(shop.avgCycleMin / 1440).toFixed(1) + " days per order"} />
-    </div>
-    <div className="row">
-      <section className="panel">
-        <div className="eyebrow">Line A · Flow line</div>
-        <h2>Klarblick eyeglasses</h2>
+function StationTable({ data: { flow, shop }, line }: { data: Snapshot; line: "a" | "b" }) {
+  return <section className="panel">
+    <h2>{line === "a" ? "Klarblick eyeglasses" : "Lumina microscopes"}</h2>
+    {line === "a" ? (
         <table><thead><tr><th>Station</th><th>Avail.</th><th>Perf.</th><th>Quality</th><th>OEE</th></tr></thead>
           <tbody>{flow.stations.map(s => <tr key={s.id} className={s.id === flow.bottleneck ? "focus" : ""}>
             <td>{s.name}</td><td>{percent(s.availability)}</td><td>{percent(s.performance)}</td><td>{percent(s.quality)}</td><td><b>{percent(s.oee)}</b></td>
           </tr>)}</tbody>
         </table>
-      </section>
-      <section className="panel">
-        <div className="eyebrow">Line B · Workshop</div>
-        <h2>Lumina microscopes</h2>
+    ) : <>
         <table><thead><tr><th>Station</th><th>Utilization</th><th>Avg queue</th><th>Ops</th></tr></thead>
           <tbody>{shop.stations.map(s => <tr key={s.id}>
             <td>{s.name}</td><td><span className="bar"><i style={{ transform: "scaleX(" + s.utilization + ")" }} /></span>{percent(s.utilization)}</td>
@@ -55,19 +44,14 @@ function Overview({ data, scenario, open }: { data: Snapshot; scenario: Scenario
           </tr>)}</tbody>
         </table>
         <p>{shop.arrived} arrivals · {shop.reworkOps} rework loops · {shop.wip} in progress</p>
-      </section>
-    </div>
-    <section className="strip">
-      <div><div className="eyebrow">Independent cash forecast</div><h2>{euro(finance.series.cash.at(-1)!)} at month 24</h2></div>
-      <Chart data={finance.series.cash} label="24-month closing cash trend" />
-      <button onClick={() => open("finance")}>Explore forecast →</button>
-    </section>
-  </>;
+    </>}
+  </section>;
 }
 
-function ScenarioControls({ line, apply }: { line: "a" | "b"; apply: (input: Scenario) => void }) {
-  const [station, setStation] = useState(line === "a" ? "coating" : "alignment");
-  const [value, setValue] = useState(line === "a" ? 90 : 3);
+function ScenarioControls({ line, apply, scenario }: { scenario: Scenario | null; line: "a" | "b"; apply: (input: Scenario) => void }) {
+  const current = scenario?.line === line ? scenario : null;
+  const [station, setStation] = useState(current?.station ?? (line === "a" ? "coating" : "alignment"));
+  const [value, setValue] = useState(current?.line === "a" ? Math.round(current.availability * 100) : current?.servers ?? (line === "a" ? 90 : 3));
   const stations = line === "a" ? GLASSES_LINE.stations : MICROSCOPE_LINE.stations;
   return <div className="tools controls">
     <select aria-label="Station" value={station} onChange={e => setStation(e.target.value)}>
@@ -81,53 +65,132 @@ function ScenarioControls({ line, apply }: { line: "a" | "b"; apply: (input: Sce
   </div>;
 }
 
+const groups: [string, Route[]][] = [
+  ["Workspace", ["executive", "aster", "wiki"]],
+  ["Simulations", ["production", "finance"]],
+  ["Build", ["models", "ingestion", "studio"]],
+];
+
+function Sparkle() {
+  return <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+    <path d="M10 3Q10 12 1 13q9 1 9 10 1-9 10-10Q11 12 10 3ZM19 1v7m-3.5-3.5h7"/>
+  </svg>;
+}
+
 export default function App() {
   const aster = useAster();
-  const [registry] = useState(() => new ModuleRegistry());
-  const [tab, open] = useState<Tab>("executive");
-  const [line, setLine] = useState<"a" | "b">("a");
+  const models = useModels();
+  const [state, commit] = useState(initialWorkspace);
   const [reviews, update] = useState<Review[]>([]);
-  const [scenario, setScenario] = useState<Scenario | null>(null);
-  const [params, change] = useState(financeDefaults);
+  const [agent, show] = useState(false);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { route: tab, line, scenario, registry, params } = state;
+  const change: Change = patch => commit(previous => ({ ...previous, ...patch }));
   const flow = useMemo(() => scenario?.line === "a" ? flowScenario(scenario) : baseFlow, [scenario]);
   const shop = useMemo(() => scenario?.line === "b" ? shopScenario(scenario) : baseShop, [scenario]);
   const finance = useMemo(() => forecast(params), [params]);
   const data = { flow, shop, finance };
-  const apply = (input: Scenario) => { setScenario(input); setLine(input.line); };
-  return <div className="app">
-    <aside>
-      <div className="brand"><svg width="30" height="30" viewBox="0 0 30 30" fill="none" stroke="currentColor" strokeWidth="1.6">
-        {[0, 60, 120].map(a => <ellipse key={a} cx="15" cy="15" rx="7" ry="14" transform={`rotate(${a} 15 15)`} />)}
+  const resources = { aster: aster.data, models: models.cards.map(card => card.spec.id) };
+  const context = workspaceContext(state, data, resources, { count: reviews.length, quarantined: reviews.filter(r => r.error).length });
+  const asterView = ["aster", "stations", "wiki"].includes(tab);
+  const overview = tab === "executive";
+  const [narrow, resize] = useState(false);
+  useEffect(() => {
+    const media = matchMedia("(max-width: 1120px)");
+    const updateSize = () => resize(media.matches);
+    updateSize();
+    media.addEventListener("change", updateSize);
+    return () => media.removeEventListener("change", updateSize);
+  }, []);
+  const modal = narrow && agent;
+  const close = () => {
+    show(false);
+    requestAnimationFrame(() => launcher.current?.focus());
+  };
+  useEffect(() => {
+    const shortcut = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (agent) close(); else show(true);
+      }
+      if (agent && e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [agent]);
+  useEffect(() => {
+    document.title = views[tab][0] + " · Meridian";
+    window.scrollTo?.(0, 0);
+    if (!document.activeElement?.closest("#agent")) heading.current?.focus({ preventScroll: true });
+  }, [tab]);
+  return <div className={"app" + (agent ? " docked" : "")} data-theme={state.theme} data-density={state.density} data-accent={state.accent}>
+    <a className="skip" inert={modal} href="#content">Skip to content</a>
+    <aside inert={modal}>
+      <div className="brand"><svg aria-hidden="true" width="31" height="31" viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <circle cx="16" cy="16" r="14"/><ellipse cx="16" cy="16" rx="7" ry="14" transform="rotate(32 16 16)" />
+        <path d="M2 16h28M8.5 28 23.5 4"/>
       </svg>Meridian</div>
-      <nav aria-label="Workspace">{(Object.keys(views) as Tab[]).map(id => <button key={id}
-        aria-current={tab === id ? "page" : undefined} onClick={() => open(id)}>
-        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round">
-          <path d={views[id][2]} /></svg>{views[id][0]}
-      </button>)}</nav>
-      <div className="foot">Enterprise Modeling Suite</div>
+      <nav aria-label="Workspace">{groups.map(([group, ids]) => <div key={group}>
+        <small>{group}</small>
+        {ids.map(id => <button key={id}
+          aria-current={(tab === "stations" ? "aster" : tab) === id ? "page" : undefined} onClick={() => change({ route: id })}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round">
+            <path d={views[id][2]} /></svg>{views[id][0]}
+        </button>)}
+      </div>)}</nav>
+      <div className="foot"><b>Meridian</b><br/>Enterprise Modeling Suite</div>
     </aside>
-    <div className="workspace">
+    <div className="workspace" inert={modal}>
       <header>
-        <strong>{tab === "aster" ? "Aster Optics" : tab === "executive" ? "Enterprise workspace" : "Nordlicht Optik"}</strong><span className="badge">Synthetic demo</span>
-        {tab !== "aster" && scenario && <><span className="scenario">scenario: {scenario.station} · {scenario.line === "a" ? percent(scenario.availability) : scenario.servers + " servers"}</span>
-          <button onClick={() => setScenario(null)}>Reset to baseline</button></>}
+        <span className="crumb">Workspace <span>/</span> <b>{views[tab][0]}</b></span>
+        <span className="badge">Synthetic demo</span>
+        <div className="header-actions">
+          <button className="theme" aria-label="Toggle dark theme" aria-pressed={state.theme === "midnight"}
+            onClick={() => change({ theme: state.theme === "paper" ? "midnight" : "paper" })}>
+            <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.7">
+              <path d="M21 14A9 9 0 0 1 10 3 9 9 0 1 0 21 14Z"/>
+            </svg>
+          </button>
+          <button aria-label="Ask Meridian" ref={launcher} aria-controls="agent" aria-expanded={agent} aria-keyshortcuts="Meta+k Control+k" className="launcher"
+            onClick={() => agent ? close() : show(true)}><Sparkle/>Ask Meridian <kbd>{typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd></button>
+        </div>
+        {scenario && (overview || tab === "production") && <div className="scenario">
+          Nordlicht scenario: {scenario.station} · {scenario.line === "a" ? percent(scenario.availability) : scenario.servers + " servers"}
+          <button className="link" onClick={() => change({ scenario: null })}>Reset to baseline</button>
+        </div>}
       </header>
-      <main>
-        <h1>{views[tab][0]}</h1><p className="sub">{views[tab][1]}</p>
-        {(tab === "executive" || tab === "aster") && !aster.data && <p role="status">{aster.error || "Loading Aster Optics…"}</p>}
-        {tab === "aster" && aster.data && <Aster data={aster.data} />}
-        {tab === "executive" && <>
-          {aster.data && <AsterSummary data={aster.data} open={() => open("aster")} />}
-          <h2 className="sub">Nordlicht Optik · 30-day simulation</h2>
-          <Overview data={data} open={open} scenario={scenario} />
-        </>}
+      <main id="content">
+        <div className="between title">
+          <div><h1 tabIndex={-1} ref={heading}>{views[tab][0]}</h1>
+            <p className="sub">{views[tab][1]}</p></div>
+          {overview && <div className="tools">
+            {aster.data && <select aria-label="Reporting month" value={state.month} onChange={e => change({ month: e.target.value })}>
+              {aster.data.months.map(m => <option value={m} key={m}>{periodName(m)}</option>)}
+            </select>}
+            <details className="customize"><summary>Customize</summary>
+              <section className="panel">
+                <h2>Board panels</h2>
+                {panels.map(id => <label key={id}><input type="checkbox" checked={state.panels.includes(id)}
+                  disabled={state.panels.length === 1 && state.panels.includes(id)}
+                  onChange={e => change({ panels: e.target.checked ? [...state.panels, id] : state.panels.filter(p => p !== id) })} />{id}</label>)}
+                <button onClick={() => change({ panels: initialWorkspace().panels })}>Reset panels</button>
+              </section>
+            </details>
+          </div>}
+        </div>
+        {(overview || asterView) && !aster.data && (aster.error ?
+          <div className="panel between" role="alert">{aster.error}<button onClick={aster.retry}>Retry</button></div>
+          : <div className="panel loading" role="status">Loading Aster Optics…</div>)}
+        {asterView && aster.data && <Aster data={aster.data} state={state} change={change} ask={() => show(true)} />}
+        {overview && <Overview state={state} aster={aster.data} data={data} baseline={{ flow: baseFlow, shop: baseShop }} change={change}/>}
         {tab === "production" && <>
           <div className="between switches">
             <div className="tools">
-              <button aria-pressed={line === "a"} onClick={() => setLine("a")}>Line A · Eyeglasses</button>
-              <button aria-pressed={line === "b"} onClick={() => setLine("b")}>Line B · Microscopes</button>
+              <button aria-pressed={line === "a"} onClick={() => change({ line: "a" })}>Line A · Eyeglasses</button>
+              <button aria-pressed={line === "b"} onClick={() => change({ line: "b" })}>Line B · Microscopes</button>
             </div>
-            <ScenarioControls line={line} key={line} apply={apply} />
+            <ScenarioControls line={line} scenario={scenario} key={line + JSON.stringify(scenario)} apply={input => change({ scenario: input, line: input.line })} />
           </div>
           <div className="plant">
             <div className="between">
@@ -137,19 +200,20 @@ export default function App() {
             </div>
             <Suspense fallback={<div className="stage">Loading plant…</div>}><Production3D line={line} flow={flow} shop={shop} /></Suspense>
           </div>
-          <div className="row">
-            <AgentPanel module="production" apply={apply} />
+          <div className="row wide">
+            <StationTable data={data} line={line} />
             <section className="panel"><h2>Line performance</h2>
               <p>Mean station readings · sandboxed monitor</p>
               <Monitor rows={metricRows(registry.active("production").metrics, data)} />
             </section>
           </div>
         </>}
-        {tab === "finance" && <Finance params={params} change={change} result={finance} ids={registry.active("finance").metrics} />}
-        {tab === "models" && <Models />}
+        {tab === "finance" && <Finance params={params} change={params => change({ params })} result={finance} ids={registry.active("finance").metrics} />}
+        {tab === "models" && <ModelList {...models} selected={state.model} select={model => change({ model })} />}
         {tab === "ingestion" && <Inbox items={reviews} update={update} />}
-        {tab === "studio" && <Studio registry={registry} data={data} />}
+        {tab === "studio" && <Studio registry={registry} data={data} commit={registry => change({ registry })} />}
       </main>
     </div>
+    <AgentPanel state={state} commit={commit} context={context} resources={resources} open={agent} close={close} />
   </div>;
 }

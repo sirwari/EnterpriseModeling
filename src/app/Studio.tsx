@@ -12,9 +12,16 @@ const example = {
   metrics: ["finance.cash", "flow.oee"], ui: "monitor", agent: null, models: ["cash-cycle", "optics-flow"],
 };
 
-export function Studio({ registry, data }: { registry: ModuleRegistry; data: Snapshot }) {
+export function Studio({ registry: source, data, commit }: { registry: ModuleRegistry; data: Snapshot; commit?: (registry: ModuleRegistry) => void }) {
   const [draft, setDraft] = useState(JSON.stringify(example, null, 2));
-  const [entries, refresh] = useState(() => registry.list());
+  const [local, refresh] = useState(source);
+  const registry = commit ? source : local;
+  const entries = registry.list();
+  function edit(update: (copy: ModuleRegistry) => void) {
+    const copy = registry.fork();
+    update(copy);
+    (commit ?? refresh)(copy);
+  }
   const [error, setError] = useState("");
   return <>
     <div className="row">
@@ -23,7 +30,7 @@ export function Studio({ registry, data }: { registry: ModuleRegistry; data: Sna
         <p>Paste a module/1 manifest. Preview its bindings before enabling the monitor for this page session.</p>
         <textarea rows={18} aria-label="Manifest JSON" className="code" value={draft} onChange={e => setDraft(e.target.value)} />
         <button className="primary" onClick={() => {
-          try { registry.propose(JSON.parse(draft)); refresh(registry.list()); setError(""); }
+          try { edit(copy => copy.propose(JSON.parse(draft))); setError(""); }
           catch (e) { setError(String(e)); }
         }}>Validate & preview</button>
         {error && <p role="alert">{error}</p>}
@@ -37,10 +44,10 @@ export function Studio({ registry, data }: { registry: ModuleRegistry; data: Sna
             {status === "proposed" && <ul>{metricRows(m.metrics, data).map(r =>
               <li key={r.name}>{r.name} · {r.unit}</li>)}</ul>}
             <div className="tools">
-              <button onClick={() => { registry.transition(m.id, status === "active" ? "disable" : "approve"); refresh(registry.list()); }}>
+              <button onClick={() => { edit(copy => copy.transition(m.id, status === "active" ? "disable" : "approve")); }}>
                 {status === "active" ? "Disable" : "Approve & activate"}
               </button>
-              {status === "proposed" && <button onClick={() => { registry.transition(m.id, "discard"); refresh(registry.list()); }}>Discard</button>}
+              {status === "proposed" && <button onClick={() => { edit(copy => copy.transition(m.id, "discard")); }}>Discard</button>}
             </div>
           </section>)}
         <section className="panel"><h2>Bundled modules</h2>
@@ -59,7 +66,7 @@ export function Studio({ registry, data }: { registry: ModuleRegistry; data: Sna
 }
 
 type Card = { spec: ModelSpec; result: ModelResult | null; error: string | null };
-export function Models() {
+export function useModels() {
   const [cards, setCards] = useState<Card[]>(() => createDefaultRegistry().list().map(model => ({
     spec: model.spec, result: model.simulate({}), error: null,
   })));
@@ -75,9 +82,27 @@ export function Models() {
     }).catch(() => { if (!controller.signal.aborted) setNotice("Showing built-ins. Start or check the local API for installed models."); });
     return () => controller.abort();
   }, []);
+  return { cards, notice };
+}
+
+export function Models() {
+  const models = useModels();
+  const [selected, select] = useState("");
+  return <ModelList {...models} selected={selected} select={select} />;
+}
+
+export function ModelList({ cards, notice, selected, select }: ReturnType<typeof useModels> & {
+  selected: string; select: (id: string) => void;
+}) {
   return <>
-    {notice && <p role="status">{notice}</p>}
-    <div className="row">{cards.map(({ spec, result, error }) => <section key={spec.id + spec.version} className="panel model">
+    <div className="between switches">
+      <select aria-label="Model" value={selected} onChange={e => select(e.target.value)}>
+        <option value="">All models</option>
+        {cards.map(({ spec }) => <option key={spec.id} value={spec.id}>{spec.title}</option>)}
+      </select>
+      {notice && <small role="status">{notice}</small>}
+    </div>
+    <div className={selected ? "single" : "row"}>{cards.filter(c => !selected || c.spec.id === selected).map(({ spec, result, error }) => <section key={spec.id + spec.version} className="panel model">
       <small>{spec.id} · v{spec.version} · {integer(spec.horizon)} {spec.timeBase}s</small>
       <h2>{spec.title}</h2><p>{spec.description}</p>
       {error && <p role="alert">{error}</p>}
@@ -125,6 +150,7 @@ export function Inbox({ items, update }: { items: Review[]; update: (items: Revi
         onChange={e => { void inspect(e.target.files); e.target.value = ""; }} />
     </label>
     <p>Only profiles stay in memory. Sensitive-field flags are heuristic. Review before sharing. No upload or knowledge write.</p>
+    {!items.length && <section className="panel empty"><h2>Review queue is empty</h2><p>Choose a file to inspect missing fields, possible personal data and duplicates.</p></section>}
     {items.map(({ name, result, error }, i) => <section className="panel" key={i}>
       <div className="between"><h2>{name}</h2><button disabled={busy} onClick={() => update(items.filter((_, n) => n !== i))}>Remove</button></div>
       {error && <p role="alert">Quarantined · {error}</p>}

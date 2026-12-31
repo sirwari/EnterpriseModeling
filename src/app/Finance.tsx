@@ -1,8 +1,8 @@
-import { cashCycleModel } from "../../models/cash-cycle/model.ts";
+import { financeDefaults } from "../workspace/state.ts";
+export { financeDefaults };
 import { metric } from "../core/metrics.ts";
 import { forecast, type Assumptions } from "../modules/finance/scenario.ts";
 import type { ModelResult } from "../models/types.ts";
-import { AgentPanel } from "./AgentPanel.tsx";
 import { Chart, Kpi, euro, integer } from "./shared.tsx";
 
 const baseline = forecast();
@@ -47,10 +47,13 @@ export function Finance({ params, change, result, ids }: {
           </table>
         </details>
       </section>
-      <AgentPanel module="finance" />
+      <section className="panel"><h2>Cash bridge</h2><p>Month 24 balances · compared with baseline</p>
+        <table><thead><tr><th>Balance</th><th>Baseline</th><th>Forecast</th></tr></thead>
+          <tbody>{contracts.map(m => <tr key={m.id}><td>{m.name}</td>
+            <td>{euro(baseline.series[m.output].at(-1)!)}</td><td>{euro(result.series[m.output].at(-1)!)}</td>
+          </tr>)}</tbody>
+        </table>
+      </section>
     </div>
   </>;
 }
-
-const defaultValue = (key: string) => Number(cashCycleModel.spec.params.find(p => p.name === key)!.default);
-export const financeDefaults = { dsoDays: defaultValue("dsoDays"), growthRate: defaultValue("growthRate") };

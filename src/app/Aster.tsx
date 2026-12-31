@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Snapshot } from "../aster/snapshot.ts";
 import { watchPayload } from "../aster/watches.ts";
 import { asterWatchHtml } from "../microapps/asterWatch.ts";
-import { AgentPanel } from "./AgentPanel.tsx";
+import { initialWorkspace, stationSelection, type Workspace } from "../workspace/state.ts";
 import { AsterWiki } from "./AsterWiki.tsx";
 import { Chart, delta, euro, Frame, integer, Kpi } from "./shared.tsx";
 
@@ -17,6 +17,7 @@ function format(value: number, unit: string) {
 export function useAster() {
   const [data, setData] = useState<Snapshot>();
   const [error, setError] = useState("");
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/aster.json", { signal: controller.signal }).then(async response => {
@@ -26,25 +27,14 @@ export function useAster() {
       setData(snapshot);
     }).catch(() => { if (!controller.signal.aborted) setError("Aster snapshot unavailable. Rebuild or restart Vite."); });
     return () => controller.abort();
-  }, []);
-  return { data, error };
+  }, [attempt]);
+  return { data, error, retry: () => { setError(""); retry(n => n + 1); } };
 }
 
-export function AsterSummary({ data, open }: { data: Snapshot; open: () => void }) {
-  const last = data.months.at(-1)!;
-  const get = (id: string) => data.metrics.find(m => m.id === id)!.values[last];
-  return <section className="strip summary">
-    <div><div className="eyebrow">Aster Optics · {last}</div><h2>{integer(get("output"))} good units</h2></div>
-    <div><div className="eyebrow">Group revenue</div><h2>{euro(get("revenue"))}</h2></div>
-    <div><div className="eyebrow">Fleet OEE</div><h2>{pct(get("oee"))}</h2></div>
-    <button onClick={open}>Explore Aster →</button>
-  </section>;
-}
-
-type Read = (id: string) => void;
-function Close({ data, month, read }: { data: Snapshot; month: string; read: Read }) {
-  const [metricId, changeMetric] = useState("oee");
-  const [watchId, changeWatch] = useState("margin");
+type Change = (patch: Partial<Workspace>) => void;
+interface View { data: Snapshot; state: Workspace; change: Change; read: (id: string) => void }
+function Close({ data, state, change, read }: View) {
+  const { month, metric: metricId, watch: watchId } = state;
   const contract = (id: string) => data.metrics.find(m => m.id === id)!;
   const metric = contract(metricId);
   const watch = data.tools.find(t => t.metric === watchId)!;
@@ -70,7 +60,7 @@ function Close({ data, month, read }: { data: Snapshot; month: string; read: Rea
       </section>
       <section className="panel">
         <div className="eyebrow">Forma · baseline through {month}</div>
-        <select aria-label="Forma watch" value={watchId} onChange={e => changeWatch(e.target.value)}>
+        <select aria-label="Forma watch" value={watchId} onChange={e => change({ watch: e.target.value })}>
           {data.tools.map(t => <option key={t.metric} value={t.metric}>{t.name}</option>)}
         </select>
         <Frame title="Aster watch" html={asterWatchHtml} dataset="aster-watch" payload={payload}
@@ -79,7 +69,7 @@ function Close({ data, month, read }: { data: Snapshot; month: string; read: Rea
     </div>
     <section className="panel">
       <div className="between"><h2>Metric contracts</h2>
-        <select aria-label="Aster metric" value={metricId} onChange={e => changeMetric(e.target.value)}>
+        <select aria-label="Aster metric" value={metricId} onChange={e => change({ metric: e.target.value })}>
           {data.metrics.map(m => <option key={m.id} value={m.id}>{m.domain} · {m.name}</option>)}
         </select>
       </div>
@@ -94,10 +84,8 @@ function Close({ data, month, read }: { data: Snapshot; month: string; read: Rea
   </>;
 }
 
-function Stations({ data, read }: { data: Snapshot; read: Read }) {
-  const [month, setMonth] = useState(data.months.at(-1)!);
-  const [id, setId] = useState("baseline");
-  const [line, setLine] = useState("AA-02");
+function Stations({ data, state, change, read }: View) {
+  const { feed: month, alternative: id, asterLine: line } = state;
   const feeds = data.feeds.filter(f => f.period === month);
   const baseline = feeds.find(f => f.id === "baseline")!;
   const feed = feeds.find(f => f.id === id)!;
@@ -108,18 +96,10 @@ function Stations({ data, read }: { data: Snapshot; read: Read }) {
       <div className="between">
         <h2>Production · station feeds</h2>
         <div className="tools">
-          <select aria-label="Feed period" value={month} onChange={e => { setMonth(e.target.value); setId("baseline"); }}>
+          <select aria-label="Feed period" value={month} onChange={e => change(stationSelection(data, e.target.value, "baseline", line))}>
             {data.feeds.filter(f => f.id === "baseline").map(f => <option key={f.period}>{f.period}</option>)}
           </select>
-          <select aria-label="Alternative" value={id} onChange={e => {
-            const next = feeds.find(f => f.id === e.target.value)!;
-            setId(next.id);
-            const changed = next.stations.find(s => {
-              const base = baseline.stations.find(b => b.station === s.station)!;
-              return s.availability !== base.availability || s.performance !== base.performance;
-            });
-            if (changed) setLine(changed.line);
-          }}>
+          <select aria-label="Alternative" value={id} onChange={e => change(stationSelection(data, month, e.target.value))}>
             <option value="baseline">Baseline</option>
             {feeds.filter(f => f.id !== "baseline").map(f => <option key={f.id} value={f.id}>{title(f.id)}</option>)}
           </select>
@@ -134,7 +114,7 @@ function Stations({ data, read }: { data: Snapshot; read: Read }) {
         <Kpi label="Group sales" value={euro(feed.revenue)} note={money(feed.revenue)} />
       </div>
       <div className="between">
-        <select aria-label="Aster line" value={line} onChange={e => setLine(e.target.value)}>
+        <select aria-label="Aster line" value={line} onChange={e => change({ asterLine: e.target.value })}>
           {feed.outcomes.map(o => <option key={o.line}>{o.line}</option>)}
         </select>
         <small>forma/{feed.file}</small>
@@ -155,23 +135,27 @@ function Stations({ data, read }: { data: Snapshot; read: Read }) {
   </>;
 }
 
-const tabs = ["Monthly close", "Station feeds", "Knowledge", "Ask Aster"] as const;
-export function Aster({ data }: { data: Snapshot }) {
-  const [tab, open] = useState<typeof tabs[number]>("Monthly close");
-  const [month, setMonth] = useState(data.months.at(-1)!);
-  const [id, select] = useState(data.wiki.start[0]);
-  const read = (key: string) => { select(key); open("Knowledge"); };
+export function Aster({ data, state, change, ask }: { data: Snapshot; state?: Workspace; change?: Change; ask?: () => void }) {
+  const [local, setLocal] = useState(initialWorkspace);
+  const current = state ?? local;
+  const patch = change ?? (input => setLocal(previous => ({ ...previous, ...input })));
+  const props: View = { data, state: current, change: patch, read: page => patch({ page, route: "wiki" }) };
+  const tab = current.route === "executive" ? "aster" : current.route;
   return <>
     <div className="between switches">
-      <div className="tools">{tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => open(t)}>{t}</button>)}</div>
-      {tab === "Monthly close" && <select aria-label="Reporting month" value={month} onChange={e => setMonth(e.target.value)}>
+      <div className="tools">
+        <button aria-pressed={tab === "aster"} onClick={() => patch({ route: "aster" })}>Monthly close</button>
+        <button aria-pressed={tab === "stations"} onClick={() => patch({ route: "stations" })}>Station feeds</button>
+        <button aria-pressed={tab === "wiki"} onClick={() => patch({ route: "wiki" })}>Knowledge</button>
+        <button onClick={ask}>Ask Aster</button>
+      </div>
+      {tab === "aster" && <select aria-label="Reporting month" value={current.month} onChange={e => patch({ month: e.target.value })}>
         {data.months.map(m => <option key={m}>{m}</option>)}
       </select>}
     </div>
-    {tab === "Monthly close" && <Close data={data} month={month} read={read} />}
-    {tab === "Station feeds" && <Stations data={data} read={read} />}
-    {tab === "Knowledge" && <AsterWiki data={data} id={id} select={select} />}
-    {tab === "Ask Aster" && <AgentPanel module="aster" />}
+    {tab === "aster" && <Close {...props} />}
+    {tab === "stations" && <Stations {...props} />}
+    {tab === "wiki" && <AsterWiki data={data} id={current.page} select={props.read} />}
     <p>Snapshot · {data.wiki.asOf} · Below-monthly allocations are illustrative and cannot establish causality.</p>
   </>;
 }

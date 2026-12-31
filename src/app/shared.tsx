@@ -38,7 +38,7 @@ export function Frame({ html, title, height, dataset, payload }: {
     const target = ref.current?.contentWindow;
     if (!target) return;
     const sync = () => {
-      const css = getComputedStyle(document.documentElement);
+      const css = getComputedStyle(ref.current!);
       const tokens = Object.fromEntries(["ink", "muted", "accent", "line", "amber"].map(key => [key, css.getPropertyValue("--" + key)]));
       const messages: HostToMicroapp[] = [
         { type: "forma/theme", tokens },
