@@ -1,0 +1,10 @@
+{
+  "schema": "forma/1",
+  "name": "Cash history",
+  "metric": "fcf",
+  "scope": -1,
+  "view": "trend",
+  "alert": "below",
+  "target": 3000000,
+  "group": "month"
+}

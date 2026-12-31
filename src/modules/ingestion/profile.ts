@@ -1,3 +1,5 @@
+import { delimited } from "../../core/csv.ts";
+
 export interface Profile {
   rows: number;
   columns: { name: string; missing: number; numeric: boolean; sensitive: boolean }[];
@@ -5,33 +7,6 @@ export interface Profile {
 }
 
 // Browser-only review. Do not retain or transmit row values.
-function delimited(text: string, separator: string) {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  let closed = false;
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    if (quoted) {
-      if (char !== '"') cell += char;
-      else if (text[i + 1] === '"') { cell += '"'; i++; }
-      else { quoted = false; closed = true; }
-    } else if (char === separator || char === "\n") {
-      row.push(cell);
-      cell = "";
-      closed = false;
-      if (char === "\n") { rows.push(row); row = []; }
-    } else if (closed) throw new Error("Unexpected text after a closing quote");
-    else if (char !== '"') cell += char;
-    else if (!cell) quoted = true;
-    else throw new Error("Unexpected quote");
-  }
-  if (quoted) throw new Error("Unclosed quote");
-  if (row.length || cell || closed) rows.push([...row, cell]);
-  return rows;
-}
-
 export function profile(text: string, fileName: string): Profile {
   if (text.length > 1_000_000) throw new Error("Use a file up to 1 MB");
   const source = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");

@@ -1,0 +1,10 @@
+{
+  "schema": "forma/1",
+  "name": "Demand coverage",
+  "metric": "orders",
+  "scope": -1,
+  "view": "trend",
+  "alert": "below",
+  "target": 1,
+  "group": "month"
+}

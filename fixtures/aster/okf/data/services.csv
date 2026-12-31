@@ -1,0 +1,9 @@
+service_id,system_name,owner_id,recovery_target_min,dependency
+ERP,Enterprise ledger,finance,120,
+MES,Production dispatch,operations,45,ERP
+QMS,Quality register,quality,90,MES
+CMMS,Asset work orders,maintenance,180,ERP
+HCM,Capacity planning,people,360,
+CRM,Sales commitments,sales,240,ERP
+EMS,Meter collection,facilities,180,
+ITSM,Service operations,it,120,

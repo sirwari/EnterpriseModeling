@@ -1,0 +1,11 @@
+team_id,department,owned_table,mandate
+finance,Controlling,finance,Reconcile shipments to recognized sales and maintain the cash bridge.
+operations,Manufacturing,line_month,Allocate capacity across product lines and resolve the binding constraint.
+maintenance,Asset reliability,maintenance,Separate scheduled service from unplanned losses at station level.
+engineering,Industrial engineering,initiatives,"Maintain nominal rates, product families and process changes."
+sales,Commercial operations,dispatch,"Own delivery promises, demand and shipment attribution."
+procurement,Supply management,receipts,"Track batch delays, concentration and incoming quality."
+quality,Quality assurance,defects,Reconcile final inspection with rejected parts and defect classes.
+people,Workforce planning,workforce,"Balance training, absence and overtime by site and team."
+it,IT service operations,tickets,Track application incidents and restoration against service targets.
+facilities,Facilities and energy,energy,Monitor electricity use and operational emissions.

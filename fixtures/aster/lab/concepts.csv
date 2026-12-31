@@ -1,0 +1,180 @@
+id,title,type,owner,status
+catalog/plants,Plant register,Dataset,operations,stable
+catalog/lines,Production routing,Dataset,operations,stable
+catalog/stations,Station register,Dataset,maintenance,stable
+catalog/products,Product families,Dataset,engineering,stable
+catalog/suppliers,Qualified supply partners,Dataset,procurement,stable
+catalog/customers,Customer book,Dataset,sales,stable
+catalog/services,Business service inventory,Dataset,it,stable
+catalog/station_month,Station utilization,Dataset,maintenance,stable
+catalog/line_month,Line operating results,Dataset,operations,stable
+catalog/finance,Management accounts,Dataset,finance,stable
+catalog/shifts,Shift production journal,Dataset,operations,stable
+catalog/defects,Final inspection dispositions,Dataset,quality,stable
+catalog/receipts,Inbound batches,Dataset,procurement,stable
+catalog/dispatch,Customer deliveries,Dataset,sales,stable
+catalog/workforce,Department capacity,Dataset,people,stable
+catalog/tickets,IT service interruptions,Dataset,it,stable
+catalog/maintenance,Maintenance job history,Dataset,maintenance,stable
+catalog/group_month,Group controls,Dataset,finance,stable
+catalog/scenario_lines,December what-if outcomes,Dataset,finance,stable
+catalog/targets,Operating plan,Dataset,finance,stable
+catalog/initiatives,Improvement portfolio,Dataset,engineering,stable
+catalog/energy,Plant utility estimate,Dataset,facilities,stable
+catalog/departments,Functional ownership,Dataset,people,stable
+organization/group,Aster Optics,Company,finance,stable
+organization/finance,Controlling,Department,finance,stable
+organization/operations,Manufacturing,Department,operations,stable
+organization/maintenance,Asset reliability,Department,maintenance,stable
+organization/engineering,Industrial engineering,Department,engineering,stable
+organization/sales,Commercial operations,Department,sales,stable
+organization/procurement,Supply management,Department,procurement,stable
+organization/quality,Quality assurance,Department,quality,stable
+organization/people,Workforce planning,Department,people,stable
+organization/it,IT service operations,Department,it,stable
+organization/facilities,Facilities and energy,Department,facilities,stable
+plants/aa,Aalen plant,Plant,operations,stable
+plants/je,Jena plant,Plant,operations,stable
+plants/dr,Dresden plant,Plant,operations,stable
+lines/aa-01,Aalen · Line 01 · Precision lenses,Production line,operations,stable
+stations/aa-01-cut,AA-01-CUT · Cutting,Station,maintenance,stable
+stations/aa-01-pol,AA-01-POL · Polishing,Station,maintenance,stable
+stations/aa-01-coa,AA-01-COA · Coating,Station,maintenance,stable
+stations/aa-01-ins,AA-01-INS · Inspection,Station,maintenance,stable
+lines/aa-02,Aalen · Line 02 · Optical filters,Production line,operations,stable
+stations/aa-02-cut,AA-02-CUT · Cutting,Station,maintenance,stable
+stations/aa-02-pol,AA-02-POL · Polishing,Station,maintenance,stable
+stations/aa-02-coa,AA-02-COA · Coating,Station,maintenance,stable
+stations/aa-02-ins,AA-02-INS · Inspection,Station,maintenance,stable
+lines/aa-03,Aalen · Line 03 · Prism assemblies,Production line,operations,stable
+stations/aa-03-cut,AA-03-CUT · Cutting,Station,maintenance,stable
+stations/aa-03-pol,AA-03-POL · Polishing,Station,maintenance,stable
+stations/aa-03-coa,AA-03-COA · Coating,Station,maintenance,stable
+stations/aa-03-ins,AA-03-INS · Inspection,Station,maintenance,stable
+lines/je-01,Jena · Line 01 · Precision lenses,Production line,operations,stable
+stations/je-01-cut,JE-01-CUT · Cutting,Station,maintenance,stable
+stations/je-01-pol,JE-01-POL · Polishing,Station,maintenance,stable
+stations/je-01-coa,JE-01-COA · Coating,Station,maintenance,stable
+stations/je-01-ins,JE-01-INS · Inspection,Station,maintenance,stable
+lines/je-02,Jena · Line 02 · Optical filters,Production line,operations,stable
+stations/je-02-cut,JE-02-CUT · Cutting,Station,maintenance,stable
+stations/je-02-pol,JE-02-POL · Polishing,Station,maintenance,stable
+stations/je-02-coa,JE-02-COA · Coating,Station,maintenance,stable
+stations/je-02-ins,JE-02-INS · Inspection,Station,maintenance,stable
+lines/je-03,Jena · Line 03 · Prism assemblies,Production line,operations,stable
+stations/je-03-cut,JE-03-CUT · Cutting,Station,maintenance,stable
+stations/je-03-pol,JE-03-POL · Polishing,Station,maintenance,stable
+stations/je-03-coa,JE-03-COA · Coating,Station,maintenance,stable
+stations/je-03-ins,JE-03-INS · Inspection,Station,maintenance,stable
+lines/dr-01,Dresden · Line 01 · Precision lenses,Production line,operations,stable
+stations/dr-01-cut,DR-01-CUT · Cutting,Station,maintenance,stable
+stations/dr-01-pol,DR-01-POL · Polishing,Station,maintenance,stable
+stations/dr-01-coa,DR-01-COA · Coating,Station,maintenance,stable
+stations/dr-01-ins,DR-01-INS · Inspection,Station,maintenance,stable
+lines/dr-02,Dresden · Line 02 · Optical filters,Production line,operations,stable
+stations/dr-02-cut,DR-02-CUT · Cutting,Station,maintenance,stable
+stations/dr-02-pol,DR-02-POL · Polishing,Station,maintenance,stable
+stations/dr-02-coa,DR-02-COA · Coating,Station,maintenance,stable
+stations/dr-02-ins,DR-02-INS · Inspection,Station,maintenance,stable
+lines/dr-03,Dresden · Line 03 · Prism assemblies,Production line,operations,stable
+stations/dr-03-cut,DR-03-CUT · Cutting,Station,maintenance,stable
+stations/dr-03-pol,DR-03-POL · Polishing,Station,maintenance,stable
+stations/dr-03-coa,DR-03-COA · Coating,Station,maintenance,stable
+stations/dr-03-ins,DR-03-INS · Inspection,Station,maintenance,stable
+supply/v01,Meralux Works,Supplier,procurement,stable
+products/pl-340,Precision lenses,Product family,engineering,stable
+supply/v02,Ionridge Materials,Supplier,procurement,stable
+products/of-205,Optical filters,Product family,engineering,stable
+supply/v03,Northmill Glass,Supplier,procurement,stable
+products/pa-490,Prism assemblies,Product family,engineering,stable
+customers/c01,Cinder Vale,Customer,sales,stable
+customers/c02,Elara Field,Customer,sales,stable
+customers/c03,Oblique Peak,Customer,sales,stable
+customers/c04,Helio Crest,Customer,sales,stable
+customers/c05,Kestrel Mesa,Customer,sales,stable
+customers/c06,Nival Bridge,Customer,sales,stable
+customers/c07,Iris Foundry,Customer,sales,stable
+customers/c08,Auralith,Customer,sales,stable
+customers/c09,Westrill,Customer,sales,stable
+customers/c10,Linden Circuit,Customer,sales,stable
+customers/c11,Prism Vale,Customer,sales,stable
+customers/c12,Velora Lab,Customer,sales,stable
+customers/c13,Nacre Form,Customer,sales,stable
+customers/c14,Argent Path,Customer,sales,stable
+customers/c15,Meridian Forge,Customer,sales,stable
+customers/c16,Cobalt Glen,Customer,sales,stable
+customers/c17,Vireo Crest,Customer,sales,stable
+customers/c18,Noma Ridge,Customer,sales,stable
+systems/erp,ERP · Enterprise ledger,Business service,finance,stable
+systems/mes,MES · Production dispatch,Business service,operations,stable
+systems/qms,QMS · Quality register,Business service,quality,stable
+systems/cmms,CMMS · Asset work orders,Business service,maintenance,stable
+systems/hcm,HCM · Capacity planning,Business service,people,stable
+systems/crm,CRM · Sales commitments,Business service,sales,stable
+systems/ems,EMS · Meter collection,Business service,facilities,stable
+systems/itsm,ITSM · Service operations,Business service,it,stable
+metrics/revenue,Revenue,Metric,finance,stable
+metrics/output,Production output,Metric,operations,stable
+metrics/margin,EBIT margin,Metric,finance,stable
+metrics/oee,Overall equipment effectiveness,Metric,operations,stable
+metrics/ebit,EBIT,Metric,finance,stable
+metrics/fcf,Free cash flow,Metric,finance,stable
+metrics/orders,Book-to-bill,Metric,sales,stable
+metrics/yield,Final yield,Metric,quality,stable
+metrics/rd,R&D intensity,Metric,finance,stable
+metrics/capex,Capital expenditure,Metric,finance,stable
+metrics/ocf,Operating cash flow,Metric,finance,stable
+metrics/scrap,Scrap rate,Metric,quality,stable
+metrics/stock,Unsold output,Metric,operations,stable
+metrics/shipped,Shipments,Metric,sales,stable
+metrics/availability,Station availability,Metric,maintenance,stable
+metrics/supplier_late,Late supplier batches,Metric,procurement,stable
+metrics/absence,Absence rate,Metric,people,stable
+metrics/breach,Restoration breach rate,Metric,it,stable
+metrics/energy,Electricity intensity,Metric,facilities,stable
+metrics/punctuality,Dispatch punctuality,Metric,sales,stable
+metrics/mttr,Mean restoration time,Metric,it,stable
+metrics/carbon,Production electricity emissions,Metric,facilities,stable
+metrics/ot,Overtime share,Metric,people,stable
+briefs/2025-01,2025-01 · Group review,Monthly close,finance,stable
+briefs/2025-02,2025-02 · Group review,Monthly close,finance,stable
+briefs/2025-03,2025-03 · Group review,Monthly close,finance,stable
+briefs/2025-04,2025-04 · Group review,Monthly close,finance,stable
+briefs/2025-05,2025-05 · Group review,Monthly close,finance,stable
+briefs/2025-06,2025-06 · Group review,Monthly close,finance,stable
+briefs/2025-07,2025-07 · Group review,Monthly close,finance,stable
+briefs/2025-08,2025-08 · Group review,Monthly close,finance,stable
+briefs/2025-09,2025-09 · Group review,Monthly close,finance,stable
+briefs/2025-10,2025-10 · Group review,Monthly close,finance,stable
+briefs/2025-11,2025-11 · Group review,Monthly close,finance,stable
+briefs/2025-12,2025-12 · Group review,Monthly close,finance,stable
+briefs/2026-01,2026-01 · Group review,Monthly close,finance,stable
+briefs/2026-02,2026-02 · Group review,Monthly close,finance,stable
+briefs/2026-03,2026-03 · Group review,Monthly close,finance,stable
+briefs/2026-04,2026-04 · Group review,Monthly close,finance,stable
+briefs/2026-05,2026-05 · Group review,Monthly close,finance,stable
+briefs/2026-06,2026-06 · Group review,Monthly close,finance,stable
+briefs/2026-07,2026-07 · Group review,Monthly close,finance,stable
+briefs/2026-08,2026-08 · Group review,Monthly close,finance,stable
+briefs/2026-09,2026-09 · Group review,Monthly close,finance,stable
+briefs/2026-10,2026-10 · Group review,Monthly close,finance,stable
+briefs/2026-11,2026-11 · Group review,Monthly close,finance,stable
+briefs/2026-12,2026-12 · Group review,Monthly close,finance,stable
+governance/scope,What the model can support,Model boundary,finance,stable
+governance/grain,Monthly reconciliation policy,Policy,finance,stable
+governance/legacy,Archived OEE worksheet,Policy,operations,deprecated
+governance/energy-proposal,Draft energy objective,Proposal,facilities,draft
+governance/quote,Expired supplier estimate,Commercial note,procurement,stable
+cases/coating,Aalen · The coating ceiling,Investigation,operations,stable
+cases/supplier,Jena · A late prism batch,Investigation,procurement,stable
+cases/staffing,Dresden · September capacity,Investigation,people,stable
+cases/mes,Jena · Dispatch service interruption,Incident review,it,stable
+scenarios/recovery,Coating recovery,Scenario,engineering,stable
+scenarios/extended,Coating at full availability,Scenario,engineering,stable
+scenarios/dual,Two-station improvement,Scenario,engineering,stable
+scenarios/inspection,Inspection disruption,Scenario,engineering,stable
+scenarios/polish,Polishing disruption,Scenario,engineering,stable
+projects/pr-01,PR-01 · Coating recovery,Investment proposal,maintenance,draft
+projects/pr-02,PR-02 · Two-station improvement,Investment proposal,engineering,draft
+projects/pr-03,PR-03 · Inspection disruption,Investment proposal,quality,draft
+projects/pr-04,PR-04 · Polishing disruption,Investment proposal,operations,draft

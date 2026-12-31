@@ -1,0 +1,10 @@
+{
+  "schema": "forma/1",
+  "name": "Fleet efficiency",
+  "metric": "oee",
+  "scope": -1,
+  "view": "bars",
+  "alert": "below",
+  "target": 0.8,
+  "group": "line"
+}

@@ -1,0 +1,19 @@
+customer_id,name,market,region
+C01,Cinder Vale,Metrology,DACH
+C02,Elara Field,Research,EMEA ex DACH
+C03,Oblique Peak,Imaging,Americas
+C04,Helio Crest,Industrial,APAC
+C05,Kestrel Mesa,Metrology,EMEA ex DACH
+C06,Nival Bridge,Research,Americas
+C07,Iris Foundry,Imaging,DACH
+C08,Auralith,Industrial,EMEA ex DACH
+C09,Westrill,Metrology,Americas
+C10,Linden Circuit,Research,DACH
+C11,Prism Vale,Imaging,EMEA ex DACH
+C12,Velora Lab,Industrial,Americas
+C13,Nacre Form,Metrology,DACH
+C14,Argent Path,Research,EMEA ex DACH
+C15,Meridian Forge,Imaging,Americas
+C16,Cobalt Glen,Industrial,DACH
+C17,Vireo Crest,Metrology,EMEA ex DACH
+C18,Noma Ridge,Research,Americas

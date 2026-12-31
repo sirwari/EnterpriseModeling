@@ -1,0 +1,10 @@
+{
+  "schema": "forma/1",
+  "name": "Scrap exceptions",
+  "metric": "scrap",
+  "scope": -1,
+  "view": "table",
+  "alert": "above",
+  "target": 0.02,
+  "group": "line"
+}

@@ -1,0 +1,10 @@
+line_id,plant_id,product_id,forma_line_no,nominal_uph
+AA-01,AA,PL-340,1,68.0
+AA-02,AA,OF-205,2,83.0
+AA-03,AA,PA-490,3,53.0
+JE-01,JE,PL-340,1,59.84
+JE-02,JE,OF-205,2,73.04
+JE-03,JE,PA-490,3,46.64
+DR-01,DR,PL-340,1,53.04
+DR-02,DR,OF-205,2,64.74
+DR-03,DR,PA-490,3,41.34

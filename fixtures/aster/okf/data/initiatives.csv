@@ -1,0 +1,5 @@
+project_id,station_id,sponsor_id,budget_ct,stage,case_id
+PR-01,AA-02-COA,maintenance,26000000,review,recovery
+PR-02,AA-02-POL,engineering,41500000,concept,dual
+PR-03,DR-03-INS,quality,17800000,concept,inspection
+PR-04,JE-01-POL,operations,19300000,review,polish

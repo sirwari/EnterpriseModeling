@@ -1,0 +1,10 @@
+{
+  "schema": "forma/1",
+  "name": "Plant profitability",
+  "metric": "margin",
+  "scope": -1,
+  "view": "table",
+  "alert": "below",
+  "target": 0.15,
+  "group": "plant"
+}

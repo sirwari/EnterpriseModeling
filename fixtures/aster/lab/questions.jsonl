@@ -1,0 +1,24 @@
+{"id": "Q01", "question": "Which station constrained the Aalen filter line in December 2026? What was its rate?"}
+{"id": "Q02", "question": "How many more good units would lifting AA-02 coating availability to 90% produce in December 2026?"}
+{"id": "Q03", "question": "Why does moving from 90% to 100% coating availability fail to increase the result?"}
+{"id": "Q04", "question": "How much does monthly group EBIT change at 90% coating availability before project costs?"}
+{"id": "Q05", "question": "Which aggregation rule should a new OEE tool use at the group level?"}
+{"id": "Q06", "question": "Calculate December 2026 group OEE. Report the unweighted line average alongside it."}
+{"id": "Q07", "question": "Is the proposed 7% energy reduction approved?"}
+{"id": "Q08", "question": "Which V03 lead time applies to current planning?"}
+{"id": "Q09", "question": "Which category dominated final rejects for B-2026-06-JE-03? Does this identify the cause?"}
+{"id": "Q10", "question": "How many minutes of lost plant production did INC-2026-10-JE-00 cause?"}
+{"id": "Q11", "question": "Which Dresden manufacturing month in 2026 had the largest absence share?"}
+{"id": "Q12", "question": "What is the full-year 2026 EBIT margin?"}
+{"id": "Q13", "question": "Rank plants by December 2026 sales variance to plan in euros."}
+{"id": "Q14", "question": "Which three clients generated the most 2026 revenue?"}
+{"id": "Q15", "question": "Calculate 2026 OTIF for every customer."}
+{"id": "Q16", "question": "What is 2026 free cash flow by plant?"}
+{"id": "Q17", "question": "How many units were rejected at AA-02 in December 2026?"}
+{"id": "Q18", "question": "Compare 2026 electricity intensity across the three products."}
+{"id": "Q19", "question": "Which tool is upstream of QMS, and what is its restoration target?"}
+{"id": "Q20", "question": "Can you approve PR-01 from the simulated payback?"}
+{"id": "Q21", "question": "Does accumulated unsold output equal inventory at year-end?"}
+{"id": "Q22", "question": "Which plant has the most 2026 MES target breaches? Include all counts."}
+{"id": "Q23", "question": "If only DR-03 inspection availability falls to 56%, what happens to group EBIT and output?"}
+{"id": "Q24", "question": "What are the group totals for output and revenue in December 2026?"}
