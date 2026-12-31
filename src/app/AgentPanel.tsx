@@ -16,7 +16,7 @@ function storage(key: string, value?: string) {
   } catch { return ""; }
 }
 
-export function AgentPanel({ module, apply }: { module: "production" | "finance"; apply?: (scenario: Scenario) => void }) {
+export function AgentPanel({ module, apply }: { module: "production" | "finance" | "aster"; apply?: (scenario: Scenario) => void }) {
   const key = "ems-session-" + module;
   const [session, setSession] = useState(() => storage(key));
   const [message, setMessage] = useState("");
@@ -75,9 +75,9 @@ export function AgentPanel({ module, apply }: { module: "production" | "finance"
     <div className="between"><h2>Module agent</h2><button disabled={busy} onClick={() => {
       clear(); setMessage(""); setSession(""); storage(key, "");
     }}>New session</button></div>
-    <p>Ask about the baseline or specify a scenario. Requires the local API and DeepSeek.</p>
+    <p>{module === "aster" ? "Ask about the Aster snapshot. Include the period." : "Ask about the baseline or specify a scenario."} Requires the local API and DeepSeek.</p>
     <textarea aria-label="Agent request" rows={3} value={message} onChange={e => setMessage(e.target.value)}
-      placeholder={module === "production" ? "What if final alignment has 3 servers?" : "Compare closing cash with 30 days outstanding."} />
+      placeholder={module === "aster" ? "Why does AA-02 stop improving beyond 90% coating availability?" : module === "production" ? "What if final alignment has 3 servers?" : "Compare closing cash with 30 days outstanding."} />
     <div className="between"><small>Session · {session.slice(0, 8) || "new"}</small>
       {busy ? <button onClick={() => active.current?.abort()}>Cancel</button>
         : <button className="primary" onClick={run} disabled={!message.trim()}>Run with harness</button>}

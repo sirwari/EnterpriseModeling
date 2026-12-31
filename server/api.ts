@@ -1,3 +1,4 @@
+import { createAsterAgent } from "../src/aster/agent.ts";
 import { createFinanceAgent } from "../src/modules/finance/agent.ts";
 import { ModuleRegistry } from "../src/core/modules.ts";
 import { createServer, type IncomingMessage } from "node:http";
@@ -30,7 +31,7 @@ async function parseRequest(req: IncomingMessage) {
   const sessionId: unknown = body.sessionId ?? randomUUID();
   if (typeof sessionId !== "string" || !/^[a-zA-Z0-9-]{8,64}$/.test(sessionId)) throw new RequestError(400, "invalid session");
   const module: unknown = body.module ?? "production";
-  if (module !== "production" && module !== "finance") throw new RequestError(400, "unknown module");
+  if (module !== "production" && module !== "finance" && module !== "aster") throw new RequestError(400, "unknown module");
   return { message: body.message as string, sessionId, module };
 }
 
@@ -56,6 +57,7 @@ async function listModels(root: string) {
 export function createApi(root: string, provider?: Provider) {
   const modules = new ModuleRegistry();
   const agents = { production: createProductionAgent(provider), finance: createFinanceAgent(provider) };
+  let aster: ReturnType<typeof createAsterAgent> | undefined;
   const data = path.join(root, "data");
   const sessions = path.join(data, "sessions");
   const active = new Set<string>();
@@ -75,9 +77,10 @@ export function createApi(root: string, provider?: Provider) {
       }
       if (req.method !== "POST" || (!stream && req.url !== "/api/agent")) return send(404, { error: "not found" });
       const { sessionId, message, module } = await parseRequest(req);
-      const binding = modules.active(module).agent;
+      // Aster is an isolated dataset reader. Never grant the Nordlicht simulator tools.
+      const binding = module === "aster" ? "aster" : modules.active(module).agent;
       if (!binding) throw new RequestError(400, "no module agent");
-      const agent = agents[binding];
+      const agent = binding === "aster" ? (aster ??= createAsterAgent(provider)) : agents[binding];
       const directory = module === "production" ? sessions : path.join(sessions, module);
       // Case-insensitive filesystems may alias session names.
       const lock = module + "/" + sessionId.toLowerCase();
