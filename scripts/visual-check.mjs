@@ -15,6 +15,51 @@ const button = name => page.getByRole("button", { name, exact: true });
 const check = async text => page.getByText(text, { exact: false }).first().waitFor({ state: "visible", timeout: 5000 });
 await check("50,776");
 await page.screenshot({ path: outDir + "/ems-exec.png" });
+await check("150,465");
+await page.keyboard.press("Control+k");
+const dock = page.getByRole("region", { name: "Meridian agent" });
+await dock.waitFor();
+await button("Midnight theme").click();
+assert.equal(await page.locator(".app").getAttribute("data-theme"), "paper");
+await button("Approve changes").click();
+assert.equal(await page.locator(".app").getAttribute("data-theme"), "midnight");
+await button("Undo").click();
+assert.equal(await page.locator(".app").getAttribute("data-theme"), "paper");
+await button("Cash & OEE monitor").click();
+await button("Approve changes").click();
+await page.frameLocator("iframe").getByText("Closing cash").waitFor();
+await button("Undo").click();
+assert.equal(await page.locator("iframe").count(), 0);
+await button("Lead with production").click();
+await button("Models").click();
+await check("Workspace changed");
+assert(await button("Approve changes").isDisabled());
+await button("Discard").click();
+const requests = [];
+await page.route("**/api/agent/stream", async route => {
+  requests.push(route.request().postDataJSON());
+  const frames = [
+    { type: "step", step: 1 },
+    { type: "tool_start", name: "propose_forecast" },
+    { type: "tool_end", name: "propose_forecast", ok: true },
+    { type: "done", runId: "mock", sessionId: "mock-session", stopped: "final", steps: 2,
+      proposals: requests.length === 1 ? [{ tool: "forecast", args: { dsoDays: 30 } }] : [],
+      reply: "Ready for review", usage: { inputTokens: 1, outputTokens: 1 } },
+  ];
+  await route.fulfill({ contentType: "text/event-stream", body: frames.map(f => "data: " + JSON.stringify(f) + "\n\n").join("") });
+});
+await button("Use example").click();
+await button("Run with harness").click();
+await button("Approve changes").click();
+await check("Days sales outstanding · 30 days");
+await button("Run with harness").click();
+await dock.getByText("Ready for review").waitFor();
+assert.deepEqual(requests.map(r => r.context.route), ["models", "finance"]);
+assert.equal(requests[1].sessionId, "mock-session");
+await button("Undo").click();
+await page.keyboard.press("Escape");
+await dock.waitFor({ state: "hidden" });
+await button("Executive overview").click();
 await button("Explore Aster →").click();
 await check("83.27%");
 await page.frameLocator("iframe").getByText("Aalen").waitFor();
@@ -68,6 +113,12 @@ await page.setViewportSize({ width: 390, height: 844 });
 await button("Production").click();
 await button("Play").waitFor();
 await page.screenshot({ path: outDir + "/ems-mobile.png", fullPage: true });
+await button("Executive overview").click();
+assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+await button("Ask Meridian").click();
+await dock.waitFor();
+await button("Close agent").click();
+await page.screenshot({ path: outDir + "/ems-board-mobile.png", fullPage: true });
 console.log("errors:", JSON.stringify(errors.slice(0, 8)));
 await browser.close();
 assert.deepEqual(errors, []);
