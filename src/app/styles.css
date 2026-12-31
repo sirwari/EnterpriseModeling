@@ -8,7 +8,7 @@
 }
 .app {
   --paper: #f3f6f9; --panel: #ffffff; --ink: #12354e; --muted: #50637a;
-  --line: #dbe3eb; --edge: #c2cedb; --accent: #0f706d; --on-accent: #ffffff;
+  --line: #dbe3eb; --edge: #c2cedb; --field: #75859a; --accent: #0f706d; --on-accent: #ffffff;
   --positive: #106743; --goal: #586d89; --amber: #904717; --warm: #fff3e5;
   --error: #a62c37; --shadow: #05123012;
   --gap: 20px; --pad: 24px; --rail-size: 218px; --radius: 12px;
@@ -22,7 +22,7 @@
 .app[data-theme=midnight] {
   color-scheme: dark;
   --paper: #051230; --panel: #0d2042; --ink: #edf3fa; --muted: #afc0d8;
-  --line: #283e60; --edge: #496183; --accent: #97e1da; --on-accent: #051230;
+  --line: #283e60; --edge: #496183; --field: #8199b9; --accent: #97e1da; --on-accent: #051230;
   --positive: #72d9ba; --goal: #97acc8; --amber: #f2b77a; --warm: #382b24;
   --error: #ff9986; --shadow: #0003;
 }
@@ -71,6 +71,7 @@ nav button {
   white-space: nowrap; border: 0; background: none; color: var(--muted);
 }
 nav svg { flex: none }
+nav button[aria-current] svg { stroke-width: 2 }
 nav button:hover { color: var(--ink); background: var(--paper) }
 nav button[aria-current] { color: var(--accent); background: var(--soft); font-weight: 600 }
 .foot { display: grid; margin: auto 8px 0; color: var(--muted); padding: 18px 2px 24px; border-top: 1px solid var(--line); font-size: 12px }
@@ -145,7 +146,7 @@ tbody tr:hover { background: var(--soft) }
 .controls label { display: block; font-size: 13px; font-weight: 550 }
 .controls input { display: block; margin: 6px 0; width: 100%; cursor: pointer }
 .panel.controls label { margin: 20px 0 }
-textarea,.wiki input[type=search] { width: 100%; display: block; padding: 12px; resize: vertical; margin: 12px 0; border-radius: 9px; background: var(--paper); border: 1px solid var(--line) }
+textarea,.wiki input[type=search] { width: 100%; display: block; padding: 12px; resize: vertical; margin: 12px 0; border-radius: 9px; background: var(--paper); border: 1px solid var(--field) }
 pre,.answer,.code { font: 12px/1.55 ui-monospace, monospace; overflow-wrap: anywhere; white-space: pre-wrap }
 pre { max-height: 210px; overflow: auto; padding: 12px; background: var(--paper); border-radius: 8px }
 .answer { font: inherit; padding: 15px 0 }
@@ -156,6 +157,7 @@ summary { cursor: pointer; font-weight: 550 }
 summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { outline-offset: -3px }
 .metrics { grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 10px; padding: 12px; background: var(--paper); border-radius: 8px }
 .metrics b { display: block }
+.panel button.primary:focus-visible { outline-color: var(--on-accent); outline-offset: -4px }
 .model { overflow-wrap: anywhere }
 .charts { margin: 16px 0 }
 .charts .chart { height: 50px }
