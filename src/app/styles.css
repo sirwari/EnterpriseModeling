@@ -294,7 +294,7 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
   .strip .chart { width: 100% }
   .stage { height: 260px }
   .kpi,.indicator { padding: 12px }
-  .bar,.indicator > span:first-child > span,.point:nth-of-type(even):not(:last-child) small,kbd { display: none }
+  .bar,.indicator > span:first-child > span,.point:nth-of-type(even) small,kbd { display: none }
   .tools { gap: 6px }
   button,select { padding: 8px 10px }
   table { font-size: 12px }
@@ -321,3 +321,7 @@ summary:focus-visible,.panel button:focus-visible,.panel select:focus-visible { 
 .opportunity { grid-column: 1/-1; background: var(--soft); border-radius: var(--radius); padding: 14px var(--pad); border: 1px solid var(--line) }
 .opportunity small { display: block; margin-top: 3px }
 .opportunity b { font-size: 16px; letter-spacing: -.025em }
+.launcher [role=status] { font-size: 11px; color: var(--sea) }
+@container (max-width: 430px) {
+  header:has(.launcher [role=status]) .badge { display: none }
+}

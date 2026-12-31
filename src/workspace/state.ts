@@ -127,10 +127,35 @@ export function stationSelection(data: Snapshot, period: string, alternative: st
   return { feed: period, alternative, asterLine };
 }
 
+const labels: Record<keyof Workspace, string> = {
+  route: "View", theme: "Theme", density: "Spacing", accent: "Accent", panels: "Board order", indicators: "Key indicators",
+  line: "Nordlicht line", controls: "Station inputs", scenario: "Production", params: "Cash assumptions",
+  month: "Reporting month", metric: "Group metric", watch: "Baseline watch", feed: "Feed period", alternative: "Station case",
+  asterLine: "Aster line", page: "Wiki page", model: "Model", registry: "Monitors",
+};
+
+function setting(w: Workspace, key: keyof Workspace) {
+  const format = (v: number) => Number((v * 100).toFixed(6)) + "%";
+  switch (key) {
+    case "params": return w.params.dsoDays + " days, " + format(w.params.growthRate) + " monthly growth";
+    case "scenario": {
+      const s = w.scenario;
+      if (!s) return "baseline";
+      return s.station + (s.line === "a" ? " at " + format(s.availability) : " with " + s.servers + " servers");
+    }
+    case "controls": return Object.values(w.controls).map(c => c.station + " " + c.value).join(", ");
+    case "indicators": return w.indicators.map(id => indicators[id]).join(", ");
+    case "panels": return w.panels.join(", ");
+    case "line": return w.line.toUpperCase();
+    default: return String(w[key] || "all");
+  }
+}
+
 export function preview(before: Workspace, inputs: unknown, resources: Resources) {
   if (!Array.isArray(inputs) || !inputs.length || inputs.length > 8) throw new Error("Expected 1–8 workspace actions");
   const next = { ...before };
   const notes: string[] = [];
+  const outcomes = new Map<string, string>();
   const installed: string[] = [];
   const { aster } = resources;
   for (const input of inputs) {
@@ -163,19 +188,20 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
       case "production": {
         next.scenario = args.reset ? null : args as Scenario;
         next.route = "production";
+        outcomes.delete(tool);
         if (next.scenario) {
           next.line = next.scenario.line;
           const result = compareProduction(next.scenario);
           const value = next.scenario.line === "a" ? Number((next.scenario.availability * 100).toFixed(6)) : next.scenario.servers;
           next.controls = { ...next.controls, [next.line]: { station: next.scenario.station, value } };
-          notes.push("goodUnits" in result.scenario ? result.scenario.goodUnits + " good units" : result.scenario.completedUnits + " orders");
+          outcomes.set(tool, "goodUnits" in result.scenario ? result.scenario.goodUnits + " good units" : result.scenario.completedUnits + " orders");
         }
         break;
       }
       case "forecast": {
         next.route = "finance";
         next.params = args.reset ? financeDefaults : { ...next.params, ...args };
-        notes.push("Month 24 cash €" + Math.round(Number(compareCash(next.params).scenario.endingCash)).toLocaleString("en-US"));
+        outcomes.set(tool, "Month 24 cash €" + Math.round(Number(compareCash(next.params).scenario.endingCash)).toLocaleString("en-US"));
         break;
       }
       case "close":
@@ -190,7 +216,7 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
         if (!aster) throw new Error("Load Aster first");
         Object.assign(next, stationSelection(aster, String(args.month), String(args.alternative ?? "baseline"), args.line as string | undefined));
         next.route = "stations";
-        notes.push(aster.feeds.find(f => f.period === next.feed && f.id === next.alternative)!.good + " modeled units · no approval implied");
+        outcomes.set(tool, aster.feeds.find(f => f.period === next.feed && f.id === next.alternative)!.good + " modeled units · no approval implied");
         break;
       case "monitor": {
         next.registry = next.registry.fork();
@@ -207,9 +233,9 @@ export function preview(before: Workspace, inputs: unknown, resources: Resources
   const keys = (Object.keys(next) as (keyof Workspace)[]).filter(key => key === "registry"
     ? before.registry !== next.registry : JSON.stringify(before[key]) !== JSON.stringify(next[key]));
   if (!keys.length) throw new Error("Already set · no change needed");
-  const describe = (v: unknown) => typeof v === "object" ? JSON.stringify(v) : String(v || "all");
-  const changes = keys.filter(k => k !== "registry" && k !== "controls").map(k => k + " · " + describe(before[k]) + " → " + describe(next[k]));
-  return { before, next, installed, keys, changes: [...changes, ...notes] };
+  const changes = keys.filter(k => k !== "registry" && (k !== "controls" || !keys.includes("scenario")))
+    .map(k => labels[k] + " · " + setting(before, k) + " → " + setting(next, k));
+  return { before, next, installed, keys, changes: [...changes, ...notes, ...outcomes.values()] };
 }
 
 export type Revision = ReturnType<typeof preview>;

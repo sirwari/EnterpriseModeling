@@ -23,7 +23,9 @@ export function useAster() {
     fetch("/aster.json", { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error();
       const snapshot: Snapshot = await response.json();
-      if (!snapshot.wiki?.asOf || !snapshot.months?.length || snapshot.metrics?.length !== 23) throw new Error();
+      if (!snapshot.wiki?.asOf || !snapshot.wiki.concepts?.length || !snapshot.months?.includes("2026-12") ||
+        snapshot.metrics?.length !== 23 || !snapshot.plants?.length || !snapshot.lines?.length ||
+        snapshot.tools?.length !== 5 || snapshot.feeds?.length !== 17) throw new Error();
       setData(snapshot);
     }).catch(() => { if (!controller.signal.aborted) setError("Aster snapshot unavailable. Rebuild or restart Vite."); });
     return () => controller.abort();

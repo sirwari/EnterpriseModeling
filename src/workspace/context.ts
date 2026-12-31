@@ -14,11 +14,19 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
   if ((board && (w.panels.includes("indicators") || w.panels.includes("performance"))) || route === "aster") {
     entity = month;
     if (aster) {
-      const ids: string[] = board ? [...w.indicators, "revenue"] : ["output", "revenue", "oee", "ebit", w.metric];
+      const ids: string[] = board ? (w.panels.includes("indicators") ? [...w.indicators] : []) : ["output", "revenue", "oee", "ebit", w.metric];
+      if (board && w.panels.includes("performance")) {
+        ids.push("revenue");
+        for (const f of aster.feeds.filter(f => f.period === month && ["baseline", "recovery"].includes(f.id))) {
+          add("Station feed " + f.id + " output / EBIT EUR", f.good + " / " + f.ebit);
+        }
+      }
       for (const m of aster.metrics.filter(m => ids.includes(m.id))) {
         add("Aster " + m.id + " " + (m.unit === "%" ? "fraction" : m.unit), m.values[month]);
       }
-      for (const p of aster.plants.filter(p => p.period === month)) add(p.name + " sales / plan EUR", p.revenue + " / " + p.plan);
+      if (!board || w.panels.includes("performance")) {
+        for (const p of aster.plants.filter(p => p.period === month)) add(p.name + " sales / plan EUR", p.revenue + " / " + p.plan);
+      }
       if (!board) add("Metric / Forma watch", w.metric + " / " + w.watch);
     } else visible.push("Aster unavailable");
   }
@@ -39,7 +47,7 @@ export function workspaceContext(w: Workspace, data: Snapshot, resources: Resour
     if (!board) {
       const draft = w.controls[line];
       entity = "Nordlicht line " + line + " · " + draft.station;
-      add("Unapplied control", draft.value + (line === "a" ? "% availability" : " servers"));
+      add("Control setting", draft.value + (line === "a" ? "% availability" : " servers"));
       for (const s of line === "a" ? data.flow.stations : data.shop.stations) {
         if ("oee" in s) add(s.id + " OEE fraction", s.oee);
         else add(s.id + " utilization / mean queue", s.utilization + " / " + s.queueAvg);

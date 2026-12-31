@@ -84,6 +84,7 @@ export default function App() {
   const [state, commit] = useState(initialWorkspace);
   const [reviews, update] = useState<Review[]>([]);
   const [agent, show] = useState(false);
+  const [activity, notify] = useState("");
   const launcher = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const { route: tab, line, scenario, registry, params } = state;
@@ -98,6 +99,7 @@ export default function App() {
   }, models.cards.filter(c => !state.model || state.model === c.spec.id));
   const asterView = ["aster", "stations", "wiki"].includes(tab);
   const overview = tab === "executive";
+  const showClose = state.panels.some(p => p === "indicators" || p === "performance");
   const [narrow, resize] = useState(false);
   useEffect(() => {
     const media = matchMedia("(max-width: 1120px)");
@@ -156,7 +158,7 @@ export default function App() {
             </svg>
           </button>
           <button aria-label="Ask Meridian" ref={launcher} aria-controls="agent" aria-expanded={agent} aria-keyshortcuts="Meta+k Control+k" className="launcher"
-            onClick={() => agent ? close() : show(true)}><Sparkle/>Ask Meridian <kbd>{typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd></button>
+            onClick={() => agent ? close() : show(true)}><Sparkle/>Ask Meridian {activity && <span role="status">{activity}</span>}<kbd>{typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd></button>
         </div>
         {scenario && (overview || tab === "production") && <div className="scenario">
           Nordlicht scenario: {scenario.station} · {scenario.line === "a" ? percent(scenario.availability) : scenario.servers + " servers"}
@@ -166,9 +168,9 @@ export default function App() {
       <main id="content">
         <div className="between title">
           <div><h1 tabIndex={-1} ref={heading}>{views[tab][0]}</h1>
-            <p className="sub">{views[tab][1]}</p></div>
+            <p className="sub">{overview && !showClose ? "Custom board · Synthetic demo" : views[tab][1]}</p></div>
           {overview && <div className="tools">
-            {aster.data && <select aria-label="Reporting month" value={state.month} onChange={e => change({ month: e.target.value })}>
+            {aster.data && showClose && <select aria-label="Reporting month" value={state.month} onChange={e => change({ month: e.target.value })}>
               {aster.data.months.map(m => <option value={m} key={m}>{periodName(m)}</option>)}
             </select>}
             <details className="customize"><summary>Customize</summary>
@@ -182,7 +184,7 @@ export default function App() {
             </details>
           </div>}
         </div>
-        {(overview || asterView) && !aster.data && (aster.error ?
+        {((overview && showClose) || asterView) && !aster.data && (aster.error ?
           <div className="panel between" role="alert">{aster.error}<button onClick={aster.retry}>Retry</button></div>
           : <div className="panel loading" role="status">Loading Aster Optics…</div>)}
         {asterView && aster.data && <Aster data={aster.data} state={state} change={change} ask={() => show(true)} />}
@@ -217,6 +219,6 @@ export default function App() {
         {tab === "studio" && <Studio registry={registry} data={data} commit={registry => change({ registry })} />}
       </main>
     </div>
-    <AgentPanel state={state} commit={commit} context={context} resources={resources} open={agent} close={close} />
+    <AgentPanel notify={notify} state={state} commit={commit} context={context} resources={resources} open={agent} close={close} />
   </div>;
 }

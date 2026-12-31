@@ -71,18 +71,21 @@ export function useModels() {
     spec: model.spec, result: model.simulate({}), error: null,
   })));
   const [notice, setNotice] = useState("Loading installed models…");
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     fetch("/api/models", { signal: controller.signal }).then(async response => {
       if (!response.ok) throw new Error();
       const payload = await response.json();
-      if (!Array.isArray(payload.models)) throw new Error();
+      if (!Array.isArray(payload.models) || !payload.models.length ||
+        payload.models.some((c: Card) => !c.spec?.id || !Array.isArray(c.spec.params) || !Array.isArray(c.spec.invariants)
+          || (c.result && (!c.result.summary || !c.result.series)))) throw new Error();
       setCards(payload.models);
       setNotice("");
     }).catch(() => { if (!controller.signal.aborted) setNotice("Showing built-ins. Start or check the local API for installed models."); });
     return () => controller.abort();
-  }, []);
-  return { cards, notice };
+  }, [attempt]);
+  return { cards, notice, retry: () => { setNotice("Loading installed models…"); retry(n => n + 1); } };
 }
 
 export function Models() {
@@ -91,7 +94,7 @@ export function Models() {
   return <ModelList {...models} selected={selected} select={select} />;
 }
 
-export function ModelList({ cards, notice, selected, select }: ReturnType<typeof useModels> & {
+export function ModelList({ cards, notice, retry, selected, select }: ReturnType<typeof useModels> & {
   selected: string; select: (id: string) => void;
 }) {
   return <>
@@ -100,7 +103,8 @@ export function ModelList({ cards, notice, selected, select }: ReturnType<typeof
         <option value="">All models</option>
         {cards.map(({ spec }) => <option key={spec.id} value={spec.id}>{spec.title}</option>)}
       </select>
-      {notice && <small role="status">{notice}</small>}
+      {notice && <div className="tools"><small role="status">{notice}</small>
+        {notice.startsWith("Showing") && <button onClick={retry}>Retry</button>}</div>}
     </div>
     <div className={selected ? "single" : "row"}>{cards.filter(c => !selected || c.spec.id === selected).map(({ spec, result, error }) => <section key={spec.id + spec.version} className="panel model">
       <small>{spec.id} · v{spec.version} · {integer(spec.horizon)} {spec.timeBase}s</small>

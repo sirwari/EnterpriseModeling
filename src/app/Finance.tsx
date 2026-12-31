@@ -1,9 +1,10 @@
 import { financeDefaults } from "../workspace/state.ts";
-export { financeDefaults };
 import { metric } from "../core/metrics.ts";
 import { forecast, type Assumptions } from "../modules/finance/scenario.ts";
 import type { ModelResult } from "../models/types.ts";
 import { Chart, Kpi, euro, integer } from "./shared.tsx";
+
+export { financeDefaults };
 
 const baseline = forecast();
 export function Finance({ params, change, result, ids }: {

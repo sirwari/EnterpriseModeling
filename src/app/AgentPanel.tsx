@@ -40,11 +40,11 @@ export function localActions(w: Workspace): [string, Command][] {
 }
 
 interface Props {
-  open: boolean; close: () => void; context: WorkspaceContext; state: Workspace;
+  notify?: (status: string) => void; open: boolean; close: () => void; context: WorkspaceContext; state: Workspace;
   resources: Resources; commit: (state: Workspace) => void;
 }
 
-export function AgentPanel({ open, close, context, state, resources, commit }: Props) {
+export function AgentPanel({ notify, open, close, context, state, resources, commit }: Props) {
   const [session, setSession] = useState(() => storage());
   const [message, setMessage] = useState("");
   const [answer, setAnswer] = useState("");
@@ -55,6 +55,9 @@ export function AgentPanel({ open, close, context, state, resources, commit }: P
   const [history, record] = useState<Revision[]>([]);
   const [receipt, report] = useState("");
   const last = history.at(-1);
+  useEffect(() => {
+    notify?.(busy ? "Working…" : pending ? "Review" : error ? "Check run" : "");
+  }, [busy, pending, error, notify]);
   const active = useRef<AbortController | null>(null);
   const reviewBox = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -112,7 +115,7 @@ export function AgentPanel({ open, close, context, state, resources, commit }: P
     <div role="status">{busy && (trace.at(-1) || "Connecting…")}{receipt && <p className="receipt">{receipt}</p>}</div>
     {!!trace.length && <details className="trace"><summary>{trace.at(-1)}</summary><pre>{trace.join("\n")}</pre></details>}
     {error && <p role="alert">{error}</p>}
-    {answer && <div className="answer">{answer}</div>}
+    {answer && <div role="status" className="answer">{answer}</div>}
     {pending && <section className="review" ref={reviewBox} tabIndex={-1} aria-label="Review changes">
       <h3>Review changes</h3>
       <ul>{pending.changes.map((item, i) => <li key={i}>{item}</li>)}</ul>

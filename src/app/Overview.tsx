@@ -39,7 +39,7 @@ function Indicators({ aster, months, change, ids }: CloseProps & { ids: Workspac
     return <button className="indicator" key={id} onClick={() => change({ route: "aster", metric: id })}>
       <span>{title}<span aria-hidden="true">↗</span></span>
       <strong key={current}>{id === "output" || id === "shipped" ? integer(current) : rate ? (current * 100).toFixed(2) + "%" : amount(current)}</strong>
-      <span>{diff === null ? <small>First close</small> : <span className={diff < 0 ? "down" : "up"}>
+      <span>{diff === null ? <small>{previous === undefined ? "First close" : "No comparison"}</small> : <span className={diff < 0 ? "down" : "up"}>
         {sign(diff) + Math.abs(diff).toFixed(1) + (rate ? " pp" : "%")}</span>}
         <Spark values={values} /></span>
     </button>;
@@ -113,9 +113,12 @@ function Recovery({ aster, months, change }: CloseProps) {
   const recovery = aster.feeds.find(f => f.period === month && f.id === "recovery");
   if (!baseline || !recovery) return null;
   const selection = stationSelection(aster, month, recovery.id);
+  const station = recovery.stations.find(s => s.line === selection.asterLine && s.availability !==
+    baseline.stations.find(b => b.station === s.station)?.availability);
+  if (!station) return null;
   return <section className="opportunity between">
-    <div><div className="eyebrow">Aster · {selection.asterLine} coating</div>
-      <b>{delta(recovery.good - baseline.good)} good units</b> at 90% availability
+    <div><div className="eyebrow">Aster · {selection.asterLine} {station.stage}</div>
+      <b>{delta(recovery.good - baseline.good)} good units</b> at {Math.round(station.availability * 100)}% availability
       <small>Modeled EBIT {variance(recovery.ebit - baseline.ebit)} before costs · no investment approval</small>
     </div>
     <button onClick={() => change({ ...selection, route: "stations" })}>Review recovery →</button>
