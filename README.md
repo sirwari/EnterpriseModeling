@@ -2,6 +2,9 @@
 
 Agentic company/department modeling suite — modular, plugin-based, board-presentable.
 
+## Start here
+- [AGENTS.md](AGENTS.md) — vision, full coding plan, done/next status, conventions (for coding agents)
+
 ## Docs
 - [docs/proposal.md](docs/proposal.md) — original proposal and decisions
 - [docs/architecture.md](docs/architecture.md) — v2 architecture (Forma mockups + 8-domain KPIs)
@@ -18,6 +21,7 @@ Agentic company/department modeling suite — modular, plugin-based, board-prese
     npm run dev                # http://127.0.0.1:5173
     npm run typecheck && npm test && npm run build
     npm run sim                # print a month of both demo lines
+    npm run agent              # local agent API (run alongside dev)
 
 UI: executive overview, Production (3D flow line + workshop job shop), generated microapp in a sandboxed iframe, Tool studio.
 

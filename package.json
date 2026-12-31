@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "sim": "node src/model/optics/demo.ts"
+    "sim": "node src/model/optics/demo.ts",
+    "agent": "node --no-warnings server/agent-server.ts"
   },
   "engines": {
     "node": ">=20"

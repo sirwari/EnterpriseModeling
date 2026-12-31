@@ -36,6 +36,27 @@ function MicroappFrame() {
 export default function App() {
   const [tab, setTab] = useState<Tab>("executive");
   const [line, setLine] = useState<"a" | "b">("a");
+  const [agentInput, setAgentInput] = useState("");
+  const [agentReply, setAgentReply] = useState<string | null>(null);
+  const [agentMeta, setAgentMeta] = useState<string | null>(null);
+  const [agentBusy, setAgentBusy] = useState(false);
+  const [agentError, setAgentError] = useState<string | null>(null);
+
+  const runModuleAgent = async () => {
+    if (!agentInput.trim() || agentBusy) return;
+    setAgentBusy(true); setAgentError(null); setAgentReply(null); setAgentMeta(null);
+    try {
+      const res = await fetch("/api/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: agentInput }) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? ("HTTP " + res.status));
+      setAgentReply(data.reply ?? "(no answer)");
+      setAgentMeta("steps " + data.steps + " · tokens " + (data.usage?.inputTokens ?? 0) + "+" + (data.usage?.outputTokens ?? 0) + (data.toolsUsed?.length ? " · tools: " + data.toolsUsed.map((t: any) => t.name).join(", ") : ""));
+    } catch (err) {
+      setAgentError(String((err as Error)?.message ?? err));
+    } finally {
+      setAgentBusy(false);
+    }
+  };
   const flow = useMemo(() => simulateFlowLine(GLASSES_LINE), []);
   const shop = useMemo(() => simulateJobShop(MICROSCOPE_LINE), []);
 
@@ -47,7 +68,7 @@ export default function App() {
         <div className="brand">MERIDIAN<span>.</span></div>
         <div className="company">Nordlicht Optik · December 2026 · synthetic demo data</div>
         <div className="spacer" />
-        <div className="pill">harness: deepseek · pending key</div>
+        <div className="pill">harness: deepseek-flash · live</div>
         <div className="pill">3 modules</div>
       </header>
       <nav>
@@ -117,10 +138,13 @@ export default function App() {
             <Production3D line={line} flow={flow} shop={shop} />
             <div className="row" style={{ marginTop: 16 }}>
               <div className="panel agent">
-                <h2>Module agent</h2>
-                <div className="muted" style={{ fontSize: 12 }}>Harness wired to the DeepSeek provider; run a task to remodel this view or run a scenario.</div>
-                <textarea placeholder={'e.g. "Set coating availability to 90% and show the throughput impact"'} />
-                <button type="button">Run with harness</button>
+                <h2>Module agent <span className="badge">deepseek-flash · live harness</span></h2>
+                <div className="muted" style={{ fontSize: 12 }}>Ask for a scenario or a station detail. The agent calls the production tools (simulator-backed) — start the local API with <code>npm run agent</code>.</div>
+                <textarea value={agentInput} onChange={(e) => setAgentInput(e.target.value)} placeholder={'e.g. "What happens to eyeglasses output if coating availability rises to 90%?"'} />
+                <button type="button" onClick={runModuleAgent} disabled={agentBusy}>{agentBusy ? "Running harness…" : "Run with harness"}</button>
+                {agentError && <div style={{ color: "var(--bad)", fontSize: 12 }}>{agentError}</div>}
+                {agentReply && <div style={{ background: "var(--panel-2)", border: "1px solid var(--line)", borderRadius: 8, padding: 10, fontSize: 13, whiteSpace: "pre-wrap" }}>{agentReply}</div>}
+                {agentMeta && <div className="muted mono" style={{ fontSize: 11 }}>{agentMeta}</div>}
               </div>
               <div className="panel">
                 <h2>Generated microapp · OEE monitor</h2>
