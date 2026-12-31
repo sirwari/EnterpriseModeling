@@ -117,3 +117,10 @@ test('spec sanity: ids, horizon and parameter defaults are consistent', () => {
   }
   assert.equal(out.series.leads.length, spec.horizon);
 });
+
+test('season length and zero-lag deals are parameterized', () => {
+  const result = simulate({ seasonMonths: 4, leadGrowthRate: 0, closeLagMonths: 0 }, { steps: 5 });
+  approx(result.series.leads[0], result.series.leads[4]);
+  assert.ok(result.series.pipelineValue.every(value => value === 0));
+  assert.throws(() => simulate({ qualificationLagMonths: 0.5 }));
+});

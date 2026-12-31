@@ -90,6 +90,9 @@ const probability = (value: number) => value >= 0 && value <= 1;
 export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes = 30 * 1440, seed = 7 }: { minutes?: number; seed?: number } = {}): FlowLineResult {
   checkRun(minutes, seed);
   const rng = mulberry32(seed);
+  if (!Number.isSafeInteger(line.bufferCapacity) || line.bufferCapacity < 1 ||
+    !Number.isSafeInteger(line.initialBuffer) || line.initialBuffer < 0 || line.initialBuffer > line.bufferCapacity ||
+    new Set(line.stations.map(s => s.id)).size !== line.stations.length) throw new Error("invalid flow configuration");
   if (!line.stations.length || line.stations.some(s => !probability(s.availability) || !probability(s.scrapRate) ||
     !Number.isFinite(s.capacityPerHour) || s.capacityPerHour <= 0 || !Number.isInteger(s.repairMin) || s.repairMin < 1)) {
     throw new Error("invalid flow station");
@@ -153,12 +156,12 @@ export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes 
   });
 
   const bottleneck = out.reduce((a, b) => (b.oee * b.units < a.oee * a.units ? b : a));
-  const qc = out.find((s) => s.scrap > 0) ?? out[out.length - 1];
+  const yieldRatio = out.reduce((ratio, s) => ratio * s.quality, 1);
   return {
     lineId: line.id, kind: "flow", minutes, seed,
     goodUnits: good,
     goodPerHour: Math.round((good / (minutes / 60)) * 100) / 100,
-    yield: qc.units ? (qc.units - qc.scrap) / qc.units : 1,
+    yield: yieldRatio,
     wip: buffers.reduce((a, b) => a + b, 0),
     bottleneck: bottleneck.id,
     stations: out,
@@ -191,9 +194,15 @@ export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { min
     return routes[routes.length - 1];
   };
   if (stationById.size !== stations.length || !stations.length || !routes.length ||
-    !Number.isInteger(line.maxReworks) || line.maxReworks < 0 || !probability(line.dueSpread) ||
+    !Number.isInteger(line.shiftStart) || line.shiftStart < 0 || !Number.isInteger(line.shiftMinutes) ||
+    line.shiftMinutes <= 0 || line.shiftStart + line.shiftMinutes > day ||
+    !Number.isInteger(line.minServiceMinutes) || line.minServiceMinutes <= 0 ||
+    !Number.isFinite(line.dueMinutes) || line.dueMinutes < 0 ||
+    !Number.isSafeInteger(line.maxReworks) || line.maxReworks < 0 || !probability(line.dueSpread) ||
     !probability(line.arrivalPerHour / 60) || Math.abs(routes.reduce((n, r) => n + r.share, 0) - 1) > 1e-9 ||
-    stations.some(s => !Number.isInteger(s.servers) || s.servers < 1) ||
+    stations.some(s => !Number.isInteger(s.servers) || s.servers < 1 ||
+      !Number.isFinite(s.serviceMin.mean) || s.serviceMin.mean <= 0 ||
+      !Number.isFinite(s.serviceMin.cv) || s.serviceMin.cv < 0) ||
     routes.some(r => !probability(r.share) || !probability(r.reworkProbability) ||
       !r.steps[r.reworkFrom] || !r.steps[r.reworkTo] || r.reworkTo > r.reworkFrom ||
       r.steps.some(step => !stationById.has(step)))) throw new Error("invalid workshop configuration");

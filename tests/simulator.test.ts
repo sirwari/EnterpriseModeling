@@ -79,3 +79,12 @@ describe("workload and material balances", () => {
     expect(stopped.goodUnits).toBe(0);
   });
 });
+
+it("rejects impossible buffers, shifts and service times and accounts for scrap at multiple stages", () => {
+  expect(() => simulateFlowLine({ ...GLASSES_LINE, initialBuffer: 121 })).toThrow();
+  expect(() => simulateJobShop({ ...MICROSCOPE_LINE, shiftMinutes: 1441 })).toThrow();
+  expect(() => simulateJobShop({ ...MICROSCOPE_LINE, minServiceMinutes: 0 })).toThrow();
+  const result = simulateFlowLine({ ...GLASSES_LINE, stations: GLASSES_LINE.stations.map(s => ({ ...s, scrapRate: 0.1 })) });
+  expect(result.yield).toBeCloseTo(result.stations.reduce((n, s) => n * s.good / s.units, 1));
+  expect(result.yield).toBeLessThan(0.6);
+});

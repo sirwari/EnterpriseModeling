@@ -44,3 +44,10 @@ test("higher growth initially consumes working capital", () => {
   const grow = cashCycleModel.simulate({ growthRate: 0.03 }, { steps: 24 });
   assert.ok((grow.series.ocf[1] as number) < (base.series.ocf[1] as number));
 });
+
+test("day convention controls balances and impossible inputs fail before running", () => {
+  const result = cashCycleModel.simulate({ dsoDays: 31, daysPerMonth: 31 }, { steps: 1 });
+  assert.equal(result.series.receivables[0], result.series.revenue[0]);
+  assert.throws(() => cashCycleModel.simulate({ daysPerMonth: 0 }));
+  assert.throws(() => cashCycleModel.simulate({ taxRate: NaN }));
+});
