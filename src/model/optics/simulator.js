@@ -1,0 +1,246 @@
+// Discrete-time factory simulator for the Nordlicht Optik demo.
+// Line A: flow line (eyeglasses mass production). Line B: job shop (microscope workshop).
+// Deterministic for a given seed. Both lines emit telemetry in the same schema.
+
+export function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0; a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function gauss(rng) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+export const GLASSES_LINE = {
+  id: "line-a",
+  company: "Nordlicht Optik",
+  name: "Klarblick eyeglasses",
+  kind: "flow",
+  bufferCapacity: 120,
+  initialBuffer: 30,
+  stations: [
+    { id: "molding", name: "Frame molding", capacityPerHour: 96, availability: 0.95, repairMin: 20, scrapRate: 0 },
+    { id: "grinding", name: "Lens grinding", capacityPerHour: 88, availability: 0.93, repairMin: 25, scrapRate: 0 },
+    { id: "coating", name: "Coating", capacityPerHour: 84, availability: 0.86, repairMin: 30, scrapRate: 0 },
+    { id: "edging", name: "Edging", capacityPerHour: 92, availability: 0.94, repairMin: 18, scrapRate: 0 },
+    { id: "assembly", name: "Frame assembly", capacityPerHour: 90, availability: 0.95, repairMin: 15, scrapRate: 0 },
+    { id: "qc", name: "QC inspection", capacityPerHour: 95, availability: 0.96, repairMin: 12, scrapRate: 0.022 },
+    { id: "packaging", name: "Packaging", capacityPerHour: 100, availability: 0.97, repairMin: 10, scrapRate: 0 },
+  ],
+};
+
+export const MICROSCOPE_LINE = {
+  id: "line-b",
+  company: "Nordlicht Optik",
+  name: "Lumina microscopes",
+  kind: "jobshop",
+  shiftMinutes: 480,
+  shiftStart: 360,
+  dueMinutes: 14 * 1440,
+  arrivalPerHour: 0.4,
+  stations: [
+    { id: "optics", name: "Optics bench", servers: 2, serviceMin: { mean: 95, cv: 0.22 } },
+    { id: "tube", name: "Tube machining", servers: 1, serviceMin: { mean: 70, cv: 0.18 } },
+    { id: "stage", name: "Stage assembly", servers: 2, serviceMin: { mean: 85, cv: 0.25 } },
+    { id: "electronics", name: "Electronics", servers: 1, serviceMin: { mean: 60, cv: 0.2 } },
+    { id: "alignment", name: "Final alignment", servers: 2, serviceMin: { mean: 115, cv: 0.3 } },
+    { id: "calibration", name: "Calibration and QC", servers: 1, serviceMin: { mean: 55, cv: 0.15 } },
+  ],
+  routes: [
+    { id: "compact", share: 0.55, steps: ["optics", "tube", "stage", "electronics", "alignment", "calibration"], reworkFrom: 5, reworkTo: 4, reworkProbability: 0.16 },
+    { id: "research", share: 0.45, steps: ["optics", "stage", "electronics", "alignment", "calibration"], reworkFrom: 4, reworkTo: 3, reworkProbability: 0.22 },
+  ],
+};
+
+export function simulateFlowLine(line = GLASSES_LINE, { minutes = 30 * 1440, seed = 7 } = {}) {
+  const rng = mulberry32(seed);
+  const stations = line.stations.map((s) => ({
+    ...s,
+    capPerMin: s.capacityPerHour / 60,
+    remainingDown: 0,
+    acc: 0,
+    stats: { run: 0, down: 0, blocked: 0, starved: 0, units: 0, scrap: 0, good: 0 },
+  }));
+  const buffers = Array(Math.max(0, stations.length - 1)).fill(line.initialBuffer ?? 0);
+  let good = 0;
+
+  for (let t = 0; t < minutes; t++) {
+    for (const st of stations) {
+      if (st.remainingDown > 0) st.remainingDown--;
+      else {
+        const mtbf = (st.availability / Math.max(1e-6, 1 - st.availability)) * st.repairMin;
+        if (rng() < 1 / mtbf) st.remainingDown = st.repairMin;
+      }
+    }
+    for (let i = 0; i < stations.length; i++) {
+      const st = stations[i];
+      if (st.remainingDown > 0) { st.stats.down++; continue; }
+      const upstreamHas = i === 0 || buffers[i - 1] > 0;
+      const downstreamSpace = i === stations.length - 1 || buffers[i] < line.bufferCapacity;
+      if (!upstreamHas) { st.stats.starved++; continue; }
+      if (!downstreamSpace) { st.stats.blocked++; continue; }
+      st.stats.run++;
+      st.acc += st.capPerMin;
+      while (st.acc >= 1) {
+        if (i > 0 && buffers[i - 1] <= 0) break;
+        if (i < stations.length - 1 && buffers[i] >= line.bufferCapacity) break;
+        st.acc -= 1;
+        if (i > 0) buffers[i - 1]--;
+        st.stats.units++;
+        if (st.scrapRate > 0 && rng() < st.scrapRate) {
+          st.stats.scrap++;
+        } else if (i === stations.length - 1) {
+          st.stats.good++; good++;
+        } else {
+          buffers[i]++;
+        }
+      }
+    }
+  }
+
+  const out = stations.map((st) => {
+    const measured = st.stats.run + st.stats.down;
+    const availability = measured ? st.stats.run / measured : 0;
+    const performance = st.stats.run ? Math.min(1, st.stats.units / (st.capPerMin * st.stats.run)) : 0;
+    const quality = st.stats.units ? (st.stats.units - st.stats.scrap) / st.stats.units : 1;
+    return {
+      id: st.id, name: st.name, availability, performance, quality,
+      oee: availability * performance * quality,
+      units: st.stats.units, scrap: st.stats.scrap, good: st.stats.good,
+      runMin: st.stats.run, downMin: st.stats.down, blockedMin: st.stats.blocked, starvedMin: st.stats.starved,
+    };
+  });
+
+  const bottleneck = out.reduce((a, b) => (b.oee * b.units < a.oee * a.units ? b : a));
+  return {
+    lineId: line.id, kind: "flow", minutes, seed,
+    goodUnits: good,
+    goodPerHour: Math.round((good / (minutes / 60)) * 100) / 100,
+    yield: (() => { const qc = out.find((s) => s.scrap > 0) ?? out[out.length - 1]; return qc.units ? (qc.units - qc.scrap) / qc.units : 1; })(),
+    wip: buffers.reduce((a, b) => a + b, 0),
+    bottleneck: bottleneck.id,
+    stations: out,
+  };
+}
+
+export function simulateJobShop(line = MICROSCOPE_LINE, { minutes = 30 * 1440, seed = 11 } = {}) {
+  const rng = mulberry32(seed);
+  const stationById = new Map();
+  const stations = line.stations.map((s) => {
+    const st = {
+      ...s,
+      queue: [], active: new Map(),
+      busyMinutes: 0, openMinutes: 0, queueSample: 0, completed: 0,
+    };
+    stationById.set(s.id, st);
+    return st;
+  });
+  const routes = line.routes;
+  const jobs = [];
+  let nextJobId = 1;
+  const completed = [];
+  const sampleService = (st) => Math.max(5, Math.round(st.serviceMin.mean * (1 + st.serviceMin.cv * gauss(rng))));
+  const day = 1440;
+  const inShift = (t) => {
+    const m = t % day;
+    return m >= line.shiftStart && m < line.shiftStart + line.shiftMinutes;
+  };
+  const pickRoute = () => {
+    let x = rng();
+    for (const r of routes) { if (x < r.share) return r; x -= r.share; }
+    return routes[routes.length - 1];
+  };
+
+  const enqueue = (job) => {
+    job.state = "queued";
+    stationById.get(job.route.steps[job.stepIndex]).queue.push(job);
+  };
+
+  const arrivalP = line.arrivalPerHour / 60;
+  for (let t = 0; t < minutes; t++) {
+    if (rng() < arrivalP) {
+      const route = pickRoute();
+      const job = {
+        id: "MO-" + String(nextJobId++).padStart(4, "0"),
+        route, stepIndex: 0, arrivedAt: t,
+        dueAt: t + Math.round(line.dueMinutes * (0.85 + 0.3 * rng())),
+        reworkCount: 0, state: "new",
+      };
+      jobs.push(job);
+      enqueue(job);
+    }
+    const shiftNow = inShift(t);
+    if (shiftNow) {
+      for (const st of stations) {
+        while (st.queue.length && st.active.size < st.servers) {
+          const job = st.queue.shift();
+          const remaining = sampleService(st);
+          st.active.set(job.id, { job, remaining });
+          job.state = "processing";
+        }
+      }
+    }
+    for (const st of stations) {
+      if (shiftNow) st.openMinutes++;
+      st.queueSample += st.queue.length;
+      if (st.active.size === 0) continue;
+      if (shiftNow) st.busyMinutes += st.active.size;
+      for (const [jobId, entry] of [...st.active.entries()]) {
+        if (!shiftNow) continue; // work pauses outside shifts
+        entry.remaining--;
+        if (entry.remaining > 0) continue;
+        st.active.delete(jobId);
+        const job = entry.job;
+        const route = job.route;
+        if (st.id === route.steps[route.reworkFrom] && rng() < route.reworkProbability) {
+          job.reworkCount++;
+          job.stepIndex = route.reworkTo;
+          enqueue(job);
+        } else {
+          job.stepIndex++;
+          if (job.stepIndex >= route.steps.length) {
+            job.state = "done";
+            job.completedAt = t;
+            st.completed++;
+            completed.push(job);
+          } else {
+            enqueue(job);
+          }
+        }
+      }
+    }
+  }
+
+  const out = stations.map((st) => ({
+    id: st.id, name: st.name,
+    utilization: st.openMinutes ? Math.min(1, st.busyMinutes / (st.openMinutes * st.servers)) : 0,
+    busyMin: st.busyMinutes,
+    queueAvg: minutes ? st.queueSample / minutes : 0,
+    completed: st.completed,
+  }));
+  const cycleTimes = completed.map((j) => j.completedAt - j.arrivedAt);
+  const avg = cycleTimes.length ? cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length : 0;
+  const onTime = completed.filter((j) => j.completedAt <= j.dueAt).length;
+  const wip = jobs.filter((j) => j.state !== "done").length;
+
+  return {
+    lineId: line.id, kind: "jobshop", minutes, seed,
+    completedUnits: completed.length,
+    completedPerDay: Math.round((completed.length / (minutes / day)) * 100) / 100,
+    avgCycleMin: Math.round(avg),
+    onTimeDelivery: completed.length ? onTime / completed.length : 0,
+    reworkOps: completed.reduce((a, j) => a + j.reworkCount, 0),
+    wip,
+    stations: out,
+  };
+}
+
+export const LINES = { glasses: GLASSES_LINE, microscope: MICROSCOPE_LINE };

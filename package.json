@@ -1,0 +1,12 @@
+{
+  "name": "enterprise-modeling-suite",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Agentic company/department modeling suite (working name Meridian)",
+  "scripts": {
+    "test": "node --test tests/",
+    "sim": "node src/model/optics/demo.js"
+  },
+  "engines": { "node": ">=20" }
+}

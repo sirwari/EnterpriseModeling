@@ -1,0 +1,116 @@
+import { readFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import path from "node:path";
+
+// Provider interface:
+//   chat({ messages, tools, temperature, maxTokens, signal }) ->
+//     { content: string|null, toolCalls: [{ id, name, args }], usage: { inputTokens, outputTokens }, raw }
+
+function toMessageForApi(m) {
+  const out = { role: m.role, content: m.content ?? "" };
+  if (m.role === "assistant" && m.tool_calls?.length) {
+    out.tool_calls = m.tool_calls;
+    out.content = m.content ?? null;
+  }
+  if (m.role === "tool") out.tool_call_id = m.tool_call_id;
+  return out;
+}
+
+export function createDeepSeekProvider({
+  apiKey,
+  baseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
+  model = process.env.DEEPSEEK_MODEL || "deepseek-chat",
+  fetchImpl = fetch,
+} = {}) {
+  let key = apiKey;
+  const resolveKey = async () => {
+    if (key) return key;
+    if (process.env.DEEPSEEK_API_KEY) { key = process.env.DEEPSEEK_API_KEY; return key; }
+    try {
+      key = (await readFile(path.join(homedir(), ".openclaw/secrets/deepseek.key"), "utf8")).trim();
+      return key;
+    } catch { throw new Error("no DeepSeek API key: set DEEPSEEK_API_KEY or provide apiKey"); }
+  };
+
+  return {
+    name: "deepseek",
+    model,
+    async chat({ messages, tools, temperature = 0.1, maxTokens = 4096, signal } = {}) {
+      const k = await resolveKey();
+      const body = {
+        model,
+        messages: messages.map(toMessageForApi),
+        temperature,
+        max_tokens: maxTokens,
+      };
+      if (tools?.length) { body.tools = tools; body.tool_choice = "auto"; }
+
+      let lastErr;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetchImpl(baseUrl.replace(/\/$/, "") + "/chat/completions", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: "Bearer " + k },
+            body: JSON.stringify(body),
+            signal,
+          });
+          if (!res.ok) {
+            const t = await res.text().catch(() => "");
+            const err = new Error("DeepSeek HTTP " + res.status + ": " + t.slice(0, 400));
+            if (res.status === 429 || res.status >= 500) { lastErr = err; await new Promise(r => setTimeout(r, 400 * (attempt + 1))); continue; }
+            throw err;
+          }
+          const data = await res.json();
+          const msg = data.choices?.[0]?.message ?? {};
+          return {
+            content: msg.content ?? null,
+            toolCalls: (msg.tool_calls ?? []).map((c) => ({
+              id: c.id,
+              name: c.function?.name,
+              args: c.function?.arguments ?? "{}",
+            })),
+            usage: {
+              inputTokens: data.usage?.prompt_tokens ?? 0,
+              outputTokens: data.usage?.completion_tokens ?? 0,
+            },
+            raw: data,
+          };
+        } catch (err) {
+          lastErr = err;
+          if (signal?.aborted) throw err;
+          await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+        }
+      }
+      throw lastErr;
+    },
+  };
+}
+
+// Deterministic scripted provider for offline tests.
+// script: array of responses or functions (messages, tools) => response.
+export function createMockProvider(script) {
+  let i = 0;
+  const calls = [];
+  return {
+    name: "mock",
+    model: "mock",
+    calls,
+    async chat(req) {
+      calls.push(req);
+      const step = script[Math.min(i++, script.length - 1)];
+      const r = typeof step === "function" ? await step(req) : step;
+      const out = {
+        content: r.content ?? null,
+        toolCalls: (r.toolCalls ?? []).map((c, idx) => ({
+          id: c.id ?? "call_" + i + "_" + idx,
+          name: c.name,
+          args: typeof c.args === "string" ? c.args : JSON.stringify(c.args ?? {}),
+        })),
+        usage: r.usage ?? { inputTokens: 10, outputTokens: 5 },
+        raw: null,
+      };
+      if (!out.content && !out.toolCalls.length) out.content = "";
+      return out;
+    },
+  };
+}
