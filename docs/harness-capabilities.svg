@@ -1,0 +1,252 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1760" height="1560" viewBox="0 0 1760 1560">
+<defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#8b9aab"/></marker></defs>
+<rect x="0" y="0" width="1760" height="1560" rx="0" fill="#0b1118" stroke="#0b1118" stroke-width="1.2"/>
+<text x="40" y="46" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="26" font-weight="700" fill="#e8eef5" text-anchor="start">MERIDIAN HARNESS — capability map</text>
+<text x="1720" y="44" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="12" font-weight="400" fill="#8b9aab" text-anchor="end">HEAD bcab43c · 2026-12-31</text>
+<text x="40" y="68" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#8b9aab" text-anchor="start">What is implemented: provider gateway → loop → typed tools → validation/approval → deterministic models + data. Everything else is built from these pieces.</text>
+<text x="40" y="100" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">1 · CLIENT SURFACES (browser shell)</text>
+<line x1="40" y1="108" x2="1720" y2="108" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="40" y="122" width="6" height="116" rx="3" fill="#e0a045"/>
+<text x="58" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Executive overview</text>
+<text x="58" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Aster KPIs, sparklines,</text>
+<text x="58" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">revenue-vs-plan chart,</text>
+<text x="58" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">plant drill-downs,</text>
+<text x="58" y="224" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">customizable board</text>
+<rect x="322" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="322" y="122" width="6" height="116" rx="3" fill="#5cc98a"/>
+<text x="340" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Production</text>
+<text x="340" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">3D flow line + workshop,</text>
+<text x="340" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">station tables,</text>
+<text x="340" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">scenario apply,</text>
+<text x="340" y="224" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">queue playback</text>
+<rect x="604" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="604" y="122" width="6" height="116" rx="3" fill="#5fb3c9"/>
+<text x="622" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Finance</text>
+<text x="622" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">24-month cash forecast,</text>
+<text x="622" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">ledger, metric contracts,</text>
+<text x="622" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">finance agent</text>
+<rect x="886" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#9b8ee0" stroke-width="1.4"/>
+<rect x="886" y="122" width="6" height="116" rx="3" fill="#9b8ee0"/>
+<text x="904" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Aster + Knowledge</text>
+<text x="904" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">monthly close, wiki</text>
+<text x="904" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">with OKF concepts,</text>
+<text x="904" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">stations, 5 Dec cases,</text>
+<text x="904" y="224" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">5 Forma microapps</text>
+<rect x="1168" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#9aa7b5" stroke-width="1.4"/>
+<rect x="1168" y="122" width="6" height="116" rx="3" fill="#9aa7b5"/>
+<text x="1186" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Models · Ingestion · Studio</text>
+<text x="1186" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">model registry,</text>
+<text x="1186" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">reusable tool/board</text>
+<text x="1186" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">monitors, local file</text>
+<text x="1186" y="224" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">profiling + review queue</text>
+<rect x="1450" y="122" width="270" height="116" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="1450" y="122" width="6" height="116" rx="3" fill="#e0a045"/>
+<text x="1468" y="148" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Ask Meridian (⌘K)</text>
+<text x="1468" y="170" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">persistent global agent</text>
+<text x="1468" y="188" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">dock on every view;</text>
+<text x="1468" y="206" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">route-aware context;</text>
+<text x="1468" y="224" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">proposals + receipts</text>
+<rect x="40" y="258" width="1680" height="64" rx="10" fill="#182230" stroke="#2a3a4c" stroke-width="1.4"/>
+<text x="60" y="284" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="14.5" font-weight="700" fill="#e8eef5" text-anchor="start">server/agent-server.ts + api.ts  —  local HTTP boundary</text>
+<text x="60" y="304" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">POST /api/agent (JSON) · POST /api/agent/stream (SSE events + done envelope) · module routing: production | finance | aster | workspace · sessionId (8–64 chars) · 409 on overlap · cancellation on disconnect · GET /api/models</text>
+<line x1="880" y1="238" x2="880" y2="256" stroke="#8b9aab" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="886" y="249" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="400" fill="#8b9aab" text-anchor="start">HTTP</text>
+<text x="40" y="352" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">2 · HARNESS CORE (src/harness)</text>
+<line x1="40" y1="360" x2="1720" y2="360" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="374" width="409.5" height="200" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="40" y="374" width="6" height="200" rx="3" fill="#5fb3c9"/>
+<text x="58" y="400" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Provider gateway</text>
+<text x="58" y="422" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">provider.ts · DeepSeek (OpenAI-compatible)</text>
+<text x="58" y="440" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">tool calling; mock provider for tests</text>
+<text x="58" y="458" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">retries + 120s timeout + AbortSignal</text>
+<text x="58" y="476" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">reasoning_effort=low (env DEEPSEEK_EFFORT)</text>
+<text x="58" y="494" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">finishReason surfaced</text>
+<text x="58" y="512" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">token usage accounting</text>
+<text x="58" y="530" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">API key from env / secret file only</text>
+<rect x="463.5" y="374" width="409.5" height="200" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="463.5" y="374" width="6" height="200" rx="3" fill="#e0a045"/>
+<text x="481.5" y="400" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Agent loop</text>
+<text x="481.5" y="422" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">loop.ts · plan → act → observe → verify</text>
+<text x="481.5" y="440" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">budgets: maxSteps · 100k tokens · 40 calls</text>
+<text x="481.5" y="458" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">loop detection: canonical args, 4 identical,</text>
+<text x="481.5" y="476" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  7 same-tool in a row</text>
+<text x="481.5" y="494" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">truncation guidance (finish_reason=length)</text>
+<text x="481.5" y="512" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">cancellation + AbortSignal</text>
+<text x="481.5" y="530" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">event stream: step/assistant/tool/final</text>
+<text x="481.5" y="548" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">tool errors fed back as observations</text>
+<rect x="887" y="374" width="409.5" height="200" rx="10" fill="#131b25" stroke="#9b8ee0" stroke-width="1.4"/>
+<rect x="887" y="374" width="6" height="200" rx="3" fill="#9b8ee0"/>
+<text x="905" y="400" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Context &amp; sessions</text>
+<text x="905" y="422" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">history.ts · system instruction first</text>
+<text x="905" y="440" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">keep newest whole user turns; drop</text>
+<text x="905" y="458" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  incomplete leading turns</text>
+<text x="905" y="476" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">last 30 msgs / 48k chars</text>
+<text x="905" y="494" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">per-module + workspace session files</text>
+<text x="905" y="512" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">atomic writes; 409 overlap guard</text>
+<text x="905" y="530" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">route-aware context (selection + visible KPI)</text>
+<text x="905" y="548" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">streaming sessions, run traces</text>
+<rect x="1310.5" y="374" width="409.5" height="200" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="1310.5" y="374" width="6" height="200" rx="3" fill="#5cc98a"/>
+<text x="1328.5" y="400" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Tool layer</text>
+<text x="1328.5" y="422" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">tools.ts + schema.ts</text>
+<text x="1328.5" y="440" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">JSON-schema argument validation</text>
+<text x="1328.5" y="458" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">risk classes: read / write / execute / network</text>
+<text x="1328.5" y="476" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">approval hook per tool call</text>
+<text x="1328.5" y="494" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">result bounding / truncation (8k chars)</text>
+<text x="1328.5" y="512" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">read-only default</text>
+<text x="1328.5" y="530" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">typed tool registry → OpenAI tool schemas</text>
+<line x1="880" y1="322" x2="880" y2="372" stroke="#8b9aab" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="40" y="612" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">3 · TOOL SURFACES (scoped registries per module / route)</text>
+<line x1="40" y1="620" x2="1720" y2="620" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="634" width="326.4" height="196" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="40" y="634" width="6" height="196" rx="3" fill="#e0a045"/>
+<text x="58" y="660" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Global workspace agent</text>
+<text x="58" y="682" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Read tools by route (Aster · production ·</text>
+<text x="58" y="700" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">finance · visible context).</text>
+<text x="58" y="718" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Proposal tools (draft only, no side effects):</text>
+<text x="58" y="736" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">propose_navigate · propose_appearance</text>
+<text x="58" y="754" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">propose_board · propose_indicators</text>
+<text x="58" y="772" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">propose_production · propose_forecast</text>
+<text x="58" y="790" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">propose_close · propose_stations</text>
+<text x="58" y="808" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">propose_monitor</text>
+<text x="58" y="826" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Final envelope: proposals + incomplete</text>
+<rect x="378.4" y="634" width="326.4" height="196" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="378.4" y="634" width="6" height="196" rx="3" fill="#5cc98a"/>
+<text x="396.4" y="660" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Production · Finance · Aster</text>
+<text x="396.4" y="682" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">production: plant_summary, station_detail,</text>
+<text x="396.4" y="700" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">run_scenario (simulator-backed)</text>
+<text x="396.4" y="718" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">finance: finance_contracts, cash_scenario</text>
+<text x="396.4" y="736" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">aster (read-only analyst): search_aster,</text>
+<text x="396.4" y="754" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">read_aster, aster_metric, aster_case,</text>
+<text x="396.4" y="772" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">aster_report (fixed reports; no SQL/paths;</text>
+<text x="396.4" y="790" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">lifecycle-aware freshness, explicit audit</text>
+<text x="396.4" y="808" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">flag for non-current pages)</text>
+<rect x="716.8" y="634" width="326.4" height="196" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="716.8" y="634" width="6" height="196" rx="3" fill="#5fb3c9"/>
+<text x="734.8" y="660" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Model builder</text>
+<text x="734.8" y="682" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">model-builder/tools.ts</text>
+<text x="734.8" y="700" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">validate_model_spec (read)</text>
+<text x="734.8" y="718" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">write_model (write) → models/&lt;id&gt;/</text>
+<text x="734.8" y="736" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  spec.json · model.ts · model.test.ts</text>
+<text x="734.8" y="754" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">run_model (execute, subprocess, timeout)</text>
+<text x="734.8" y="772" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">test_model (execute, node --test)</text>
+<text x="734.8" y="790" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">install_model (write, gated)</text>
+<text x="734.8" y="808" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">validate-once workflow enforcement</text>
+<rect x="1055.1999999999998" y="634" width="326.4" height="196" rx="10" fill="#131b25" stroke="#9b8ee0" stroke-width="1.4"/>
+<rect x="1055.1999999999998" y="634" width="6" height="196" rx="3" fill="#9b8ee0"/>
+<text x="1073.1999999999998" y="660" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Workspace tools</text>
+<text x="1073.1999999999998" y="682" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">workspace.ts — trusted checkout root</text>
+<text x="1073.1999999999998" y="700" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">list_files · read_file (size bounded)</text>
+<text x="1073.1999999999998" y="718" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">write_file</text>
+<text x="1073.1999999999998" y="736" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">run_command (allowlist, no shell</text>
+<text x="1073.1999999999998" y="754" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  metacharacters, timeout, output capped)</text>
+<text x="1073.1999999999998" y="772" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">symlink/path confinement</text>
+<text x="1073.1999999999998" y="790" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">not OS isolation</text>
+<rect x="1393.6" y="634" width="326.4" height="196" rx="10" fill="#131b25" stroke="#9aa7b5" stroke-width="1.4"/>
+<rect x="1393.6" y="634" width="6" height="196" rx="3" fill="#9aa7b5"/>
+<text x="1411.6" y="660" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Ingestion</text>
+<text x="1411.6" y="682" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">modules/ingestion/manifest.json</text>
+<text x="1411.6" y="700" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">profile.ts — local browser profiling</text>
+<text x="1411.6" y="718" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">CSV / TSV / JSON: columns, types,</text>
+<text x="1411.6" y="736" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">missing values, duplicates,</text>
+<text x="1411.6" y="754" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">sensitive-field detection</text>
+<text x="1411.6" y="772" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">review queue; no automatic</text>
+<text x="1411.6" y="790" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">write to wiki</text>
+<line x1="880" y1="578" x2="880" y2="632" stroke="#8b9aab" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="40" y="868" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">4 · VALIDATION &amp; APPROVAL (nothing mutates without it)</text>
+<line x1="40" y1="876" x2="1720" y2="876" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="890" width="411" height="146" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="40" y="890" width="6" height="146" rx="3" fill="#5fb3c9"/>
+<text x="58" y="916" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Host validation</text>
+<text x="58" y="938" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">browser shell validates schemas</text>
+<text x="58" y="956" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">resolves selections against its snapshot</text>
+<text x="58" y="974" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">re-simulates scenarios</text>
+<text x="58" y="992" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">stages whole change on a fork</text>
+<text x="58" y="1010" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">generated monitors derive exact</text>
+<text x="58" y="1028" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">models/scopes — no generated HTML,</text>
+<text x="58" y="1046" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">arbitrary CSS or remote code</text>
+<rect x="463" y="890" width="411" height="146" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="463" y="890" width="6" height="146" rx="3" fill="#e0a045"/>
+<text x="481" y="916" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Operator approval</text>
+<text x="481" y="938" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">diff preview → approve / discard</text>
+<text x="481" y="956" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">stale approval invalidated if state</text>
+<text x="481" y="974" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  changed since request</text>
+<text x="481" y="992" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">apply in one state update</text>
+<text x="481" y="1010" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">visible receipt</text>
+<text x="481" y="1028" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">undo last 20 revisions (reverse order,</text>
+<text x="481" y="1046" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">preserves later manual edits)</text>
+<rect x="886" y="890" width="411" height="146" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="886" y="890" width="6" height="146" rx="3" fill="#5cc98a"/>
+<text x="904" y="916" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Model promotion gate</text>
+<text x="904" y="938" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">strict typecheck</text>
+<text x="904" y="956" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">spec/model/1 validation</text>
+<text x="904" y="974" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">deterministic replay + invariant tests</text>
+<text x="904" y="992" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">mirror/self-test subprocess</text>
+<text x="904" y="1010" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">staged proposals + revision approval</text>
+<text x="904" y="1028" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">rollback by new revision</text>
+<rect x="1309" y="890" width="411" height="146" rx="10" fill="#131b25" stroke="#9b8ee0" stroke-width="1.4"/>
+<rect x="1309" y="890" width="6" height="146" rx="3" fill="#9b8ee0"/>
+<text x="1327" y="916" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Microapp sandbox</text>
+<text x="1327" y="938" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">iframe sandbox (allow-scripts)</text>
+<text x="1327" y="956" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">forma/* postMessage protocol only</text>
+<text x="1327" y="974" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">host-injected data + theme tokens</text>
+<text x="1327" y="992" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">validated monitor templates</text>
+<text x="1327" y="1010" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">OEE monitor + 5 Forma microapps</text>
+<line x1="1700" y1="830" x2="1700" y2="888" stroke="#8b9aab" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1706" y="861" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="10" font-weight="400" fill="#8b9aab" text-anchor="start">proposals</text>
+<text x="40" y="1072" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">5 · OBSERVABILITY &amp; EVALS</text>
+<line x1="40" y1="1080" x2="1720" y2="1080" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="1094" width="552" height="116" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="40" y="1094" width="6" height="116" rx="3" fill="#5fb3c9"/>
+<text x="58" y="1120" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Traces &amp; receipts</text>
+<text x="58" y="1142" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">data/runs.jsonl — per-run summary (no prompts/args)</text>
+<text x="58" y="1160" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">data/events.jsonl — step/tool receipts (no results)</text>
+<text x="58" y="1178" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">data/sessions/&lt;module&gt;/&lt;id&gt;.json — atomic turn history</text>
+<text x="58" y="1196" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">step + tool receipts persisted even for failed runs</text>
+<text x="58" y="1214" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">per-request cancellation + error taxonomy</text>
+<rect x="604" y="1094" width="552" height="116" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="604" y="1094" width="6" height="116" rx="3" fill="#5cc98a"/>
+<text x="622" y="1120" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Automated verification</text>
+<text x="622" y="1142" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Vitest 68 · model node:test 20 · tsc strict · vite build</text>
+<text x="622" y="1160" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">harness tests: loop detection, canonical args, truncation,</text>
+<text x="622" y="1178" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  workspace sandbox, provider adapters</text>
+<text x="622" y="1196" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Aster: dataset validator, seed 271828 exact regen,</text>
+<text x="622" y="1214" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  SQL answers 16/16</text>
+<rect x="1168" y="1094" width="552" height="116" rx="10" fill="#131b25" stroke="#e0a045" stroke-width="1.4"/>
+<rect x="1168" y="1094" width="6" height="116" rx="3" fill="#e0a045"/>
+<text x="1186" y="1120" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Retrieval / agent evals</text>
+<text x="1186" y="1142" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Aster paired eval: 36/49 plain → 48/49 link-following</text>
+<text x="1186" y="1160" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  evidence IDs; blind live DeepSeek optional</text>
+<text x="1186" y="1178" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">mock-provider in-process tests for streaming,</text>
+<text x="1186" y="1196" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">  session continuity across views, workspace SSE</text>
+<text x="1186" y="1214" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">DOM smoke walkthrough + visual check scripts</text>
+<text x="40" y="1244" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11" font-weight="700" fill="#8b9aab" text-anchor="start">6 · DETERMINISTIC FOUNDATION (what the tools operate on)</text>
+<line x1="40" y1="1252" x2="1720" y2="1252" stroke="#2a3a4c" stroke-width="1"/>
+<rect x="40" y="1266" width="552" height="128" rx="10" fill="#131b25" stroke="#5cc98a" stroke-width="1.4"/>
+<rect x="40" y="1266" width="6" height="128" rx="3" fill="#5cc98a"/>
+<text x="58" y="1292" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Model registry (model/1)</text>
+<text x="58" y="1314" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">src/models/registry.ts + loadGenerated.ts</text>
+<text x="58" y="1332" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">optics-flow · optics-jobshop · cash-cycle</text>
+<text x="58" y="1350" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">· b2b-saas-sales-funnel (agent-generated)</text>
+<text x="58" y="1368" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">params w/ defaults · outputs · invariants</text>
+<text x="58" y="1386" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">seeded PRNG · pure simulate() · replayable</text>
+<rect x="604" y="1266" width="552" height="128" rx="10" fill="#131b25" stroke="#9b8ee0" stroke-width="1.4"/>
+<rect x="604" y="1266" width="6" height="128" rx="3" fill="#9b8ee0"/>
+<text x="622" y="1292" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Aster Optics OKF dataset</text>
+<text x="622" y="1314" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">179 OKF concepts · 710 graph links</text>
+<text x="622" y="1332" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">45,777 records · 23 CSV tables (cents)</text>
+<text x="622" y="1350" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">SQLite mirror reconstructed in memory</text>
+<text x="622" y="1368" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">23 metric SQL contracts ↔ kpi-domains.md</text>
+<text x="622" y="1386" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">freshness/lifecycle metadata respected</text>
+<rect x="1168" y="1266" width="552" height="128" rx="10" fill="#131b25" stroke="#5fb3c9" stroke-width="1.4"/>
+<rect x="1168" y="1266" width="6" height="128" rx="3" fill="#5fb3c9"/>
+<text x="1186" y="1292" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="15" font-weight="700" fill="#e8eef5" text-anchor="start">Enterprise knowledge layer</text>
+<text x="1186" y="1314" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">src/core/modules.ts — module manifest registry</text>
+<text x="1186" y="1332" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">manifest.json per module (permissions, scope)</text>
+<text x="1186" y="1350" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">metric contracts: id, unit, source, cadence</text>
+<text x="1186" y="1368" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">OKF bundle readable as wiki + graph</text>
+<text x="1186" y="1386" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">deterministic seed data for every view</text>
+<text x="40" y="1432" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Runtime: Node ≥ 20 · TypeScript strict · Vite/React/three.js shell · iframe microapps · DeepSeek-first provider abstraction (OpenAI-compatible tool calling)</text>
+<text x="40" y="1452" font-family="Inter, Helvetica Neue, Arial, sans-serif" font-size="11.5" font-weight="400" fill="#8b9aab" text-anchor="start">Scope note: no multi-user auth, tenant boundary, or OS-level isolation yet — local single-operator tool; data/logs are synthetic and sensitive.</text>
+</svg>
