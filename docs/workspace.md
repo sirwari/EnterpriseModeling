@@ -12,13 +12,24 @@ manifest drafts and wiki bodies. Never scrape the DOM into a provider prompt.
 
 ## Board walkthrough
 
-Select a month in Executive overview. The cards use Aster group metrics.
-The badges compare with the previous month, in percentage points for rates
-and relative change for other quantities. The first close has no comparator.
-The revenue chart compares up to 12 actual closes with summed plant sales
-plans. Hover or focus a month to inspect the variance. Activate it to open
-the corresponding close. Cards select a metric, plant rows open the source
-page, and Board review opens the monthly brief.
+Choose **Reporting month** in Executive overview. The brief compares Aster
+revenue to the sum of plant plans. Group and plant differences are computed
+in cents before display rounding. The scorecard compares each indicator with
+the previous month, in percentage points for rates and relative change for
+other quantities. The first close has no comparator.
+
+Use **6M** or **12M** to set the history window. Hover to preview a point
+and its ranked plant contributions. Leaving the chart restores the selection.
+Use **Inspect month** or focus the chart and press Left, Right, Home or End
+to pin a comparison. Ask Meridian receives the pinned period separately.
+The headline, indicators and recovery case stay on the reporting month.
+Changing the reporting month or window clears the comparison. Activate a
+point or choose **Open close** to take the inspected month into Aster.
+Plant rows open their profiles. The indicators select a metric and **Board
+review** opens the monthly brief.
+
+On small screens, **Menu** exposes the full navigation. See the
+[design guide](design.md) for sizing, focus behavior and contrast checks.
 
 December 2026 includes the supplied AA-02 recovery sensitivity. Review it
 in Station feeds. The modeled gains exclude project costs and carry no

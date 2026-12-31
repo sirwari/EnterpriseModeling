@@ -80,6 +80,8 @@ Use Node 26 and npm for the complete development workflow. The package floor is 
 
 - `src/workspace/` defines view context, nine proposal tools, browser validation, SSE handling and undo. Ask Meridian stays mounted across views. Command K or Control K opens the dock. A single workspace session follows route changes. Existing module endpoints remain separate.
 - Executive overview combines the Aster monthly close, revenue versus plant plans, December recovery, Nordlicht line drill-downs, independent forecast and optional monitors. Keep entity IDs, simulator inputs, selected panels and theme in shell state. Reuse shared token roles in frames and honor reduced motion.
+- Use `src/workspace/close.ts` for the board and agent revenue comparison. Keep the reporting close separate from a pinned chart inspection. Never mix the inspected month into the headline or December recovery case. Preserve the month picker, keyboard inspection and mobile Menu.
+- The shared styles and token definitions live in `src/app/styles.css` and the executive composition in `src/app/board.css`. See [docs/design.md](docs/design.md) for palette attribution, layouts and review steps. Keep station vectors categorical.
 - Server tools can draft up to eight changes in a completed turn. Only explicit browser review can commit the resulting revision. Reject stale or invalid batches. Never act on assistant prose or implicit scenario results. Monitor installation uses exact metric bindings, an isolated registry fork and the fixed renderer. Keep the last 20 agent revisions for page-local undo.
 - Only share bounded, typed context. Never include dropped files, filenames, draft manifests, secrets or answer keys. The local API is unauthenticated. Route-based tool selection is not access control. See [docs/workspace.md](docs/workspace.md) for scopes and verification.
 
@@ -113,7 +115,7 @@ npm run eval:aster
 npm run verify
 ```
 
-The offline check covers the app, server, models and scripts with strict tsc, 68 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
+The offline check covers the app, server, models and scripts with strict tsc, 79 Vitest tests, 20 node:test cases and a Vite build. Run `node scripts/check-contrast.ts` to print the six tested theme and accent combinations. The browser scripts require Chromium. The visual check includes desktop and mobile captures of both board themes and Finance. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
 
 ## Remaining roadmap
 
