@@ -10,6 +10,7 @@ export interface ProviderResponse {
   content: string | null;
   toolCalls: ToolCallRequest[];
   usage: Usage;
+  finishReason?: string | null;
   raw?: unknown;
 }
 
@@ -102,6 +103,7 @@ export function createDeepSeekProvider({
               inputTokens: data.usage?.prompt_tokens ?? 0,
               outputTokens: data.usage?.completion_tokens ?? 0,
             },
+            finishReason: data.choices?.[0]?.finish_reason ?? null,
             raw: data,
           };
         } catch (err) {
@@ -115,7 +117,7 @@ export function createDeepSeekProvider({
   };
 }
 
-export interface MockStep { content?: string | null; toolCalls?: Array<{ id?: string; name: string; args?: unknown }>; usage?: Usage; }
+export interface MockStep { content?: string | null; toolCalls?: Array<{ id?: string; name: string; args?: unknown }>; usage?: Usage; finishReason?: string | null; }
 
 export function createMockProvider(script: Array<MockStep | ((req: { messages: ChatMessage[] }) => MockStep | Promise<MockStep>)>) {
   let i = 0;
@@ -136,6 +138,7 @@ export function createMockProvider(script: Array<MockStep | ((req: { messages: C
           args: typeof c.args === "string" ? c.args : JSON.stringify(c.args ?? {}),
         })),
         usage: r.usage ?? { inputTokens: 10, outputTokens: 5 },
+        finishReason: r.finishReason ?? "stop",
       };
       if (!out.content && !out.toolCalls.length) out.content = "";
       return out;

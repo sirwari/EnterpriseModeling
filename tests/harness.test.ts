@@ -5,7 +5,7 @@ import path from "node:path";
 import { ToolRegistry, defineTool } from "../src/harness/tools.ts";
 import { validateSchema } from "../src/harness/schema.ts";
 import { createMockProvider } from "../src/harness/provider.ts";
-import { runAgent } from "../src/harness/loop.ts";
+import { runAgent, canonicalArgs } from "../src/harness/loop.ts";
 import { createWorkspaceTools } from "../src/harness/workspace.ts";
 
 describe("harness", () => {
@@ -77,6 +77,40 @@ describe("harness", () => {
     const r = await runAgent({ provider, registry: new ToolRegistry({ tools: [tool] }), system: "s", user: "u", maxSteps: 10 });
     expect(r.stopped).toBe("loop_detected");
     expect(r.steps).toBe(4);
+  });
+
+  it("canonicalises argument key order for loop detection", () => {
+    expect(canonicalArgs('{"a":1,"b":{"y":2,"x":3}}')).toBe(canonicalArgs('{"b":{"x":3,"y":2},"a":1}'));
+  });
+
+  it("detects identical calls regardless of key order", async () => {
+    const tool = defineTool({ name: "same", handler: () => "ok" });
+    const provider = createMockProvider([
+      { content: null, toolCalls: [{ name: "same", args: { a: 1, b: 2 } }] },
+      { content: null, toolCalls: [{ name: "same", args: { b: 2, a: 1 } }] },
+      { content: null, toolCalls: [{ name: "same", args: { a: 1, b: 2 } }] },
+      { content: null, toolCalls: [{ name: "same", args: { b: 2, a: 1 } }] },
+    ]);
+    const r = await runAgent({ provider, registry: new ToolRegistry({ tools: [tool] }), system: "s", user: "u", maxSteps: 10 });
+    expect(r.stopped).toBe("loop_detected");
+  });
+
+  it("stops when the same tool repeats with changing arguments", async () => {
+    const tool = defineTool({ name: "vary", parameters: { type: "object", properties: { n: { type: "integer" } } }, handler: ({ n }: any) => n });
+    const provider = createMockProvider([(req) => ({ content: null, toolCalls: [{ name: "vary", args: { n: req.messages.length } }] })]);
+    const r = await runAgent({ provider, registry: new ToolRegistry({ tools: [tool] }), system: "s", user: "u", maxSteps: 20 });
+    expect(r.stopped).toBe("loop_detected");
+    expect(r.steps).toBeLessThan(10);
+  });
+
+  it("explains truncated tool arguments when finish_reason is length", async () => {
+    const tool = defineTool({ name: "needs_args", parameters: { type: "object", properties: { s: { type: "string" } }, required: ["s"] }, handler: () => "ok" });
+    const provider = createMockProvider([
+      { content: null, toolCalls: [{ name: "needs_args", args: "{broken" }], finishReason: "length" },
+      (req) => { expect(req.messages.at(-1)!.content).toMatch(/truncated by the output token limit/); return { content: "retry understood" }; },
+    ]);
+    const r = await runAgent({ provider, registry: new ToolRegistry({ tools: [tool] }), system: "s", user: "u" });
+    expect(r.final).toBe("retry understood");
   });
 
   it("confines workspace writes and blocks unsafe commands", async () => {

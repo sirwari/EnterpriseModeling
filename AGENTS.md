@@ -106,11 +106,19 @@ Data ingestion & validation (separate module)
 - Verified in browser (`scripts/scenario-ui-check.mjs`): "coating availability 90%" → applied, good output 50,776 → 52,390, 0 console errors.
 
 ### Harness hardening (DONE)
-- Provider: request timeout (120s default) via AbortSignal; `reasoning_effort` defaults to `low` (env `DEEPSEEK_EFFORT`; was burning 8k output tokens on hidden reasoning and returning no tool calls); default `max_tokens` 8192.
-- Loop: identical tool call count tracked; second call gets a reminder note; 4th stops the run as `loop_detected`.
+- Provider: request timeout (120s default) via AbortSignal; `reasoning_effort` defaults to `low` (env `DEEPSEEK_EFFORT`; was burning 8k output tokens on hidden reasoning and returning no tool calls); default `max_tokens` 8192; `finishReason` surfaced on every response.
+- Loop detection: argument signatures are canonicalised (key-order independent JSON); after 2 identical calls a reminder is injected; after 4 identical calls or 7 consecutive calls to the same tool with different args, or >40 tool calls total, the run stops as `loop_detected`.
+- Truncation handling: if a tool call's JSON arguments are broken and `finish_reason=length`, the model receives an explicit "arguments truncated by output token limit, re-issue shorter" error instead of a generic JSON error.
+- Events: `assistant` events carry `finishReason`; `tool_end` carries result/error; `final` carries stopped reason and usage.
+
+### Sessions, streaming, observability (DONE)
+- `POST /api/agent/stream` streams NDJSON-style SSE (`data: {AgentEvent}`) and ends with `{type:"done", reply, steps, stopped, usage, scenario, toolsUsed, sessionId}`; `POST /api/agent` remains for non-streaming callers.
+- Sessions: `sessionId` in/out, history trimmed to last 30 messages, persisted to `data/sessions/<id>.json`; UI keeps the production session in localStorage with a "New session" button. Verified multi-turn: follow-up question answered from prior context.
+- Run trace log: each run appends `{ts, sessionId, module, durationMs, message, steps, stopped, usage, toolsUsed}` to `data/runs.jsonl`.
+- UI Production agent panel streams live trace lines (step, → tool, ✓/✗) while running, then shows the reply and token/tool meta.
 
 ### Tests & verification (all passing at time of writing)
-- Vitest: `tests/harness.test.ts` (7), `tests/simulator.test.ts` (4), `tests/models.test.ts` (4), `tests/production-agent.test.ts` (3) — 18 total. Node tests: `models/cash-cycle/model.test.ts` (6), `models/b2b-saas-sales-funnel/model.test.ts` (12). `npm run typecheck` clean, `npm run build` succeeds.
+- Vitest: `tests/harness.test.ts` (11), `tests/simulator.test.ts` (4), `tests/models.test.ts` (4), `tests/production-agent.test.ts` (3) — 22 total. Node tests: `models/cash-cycle/model.test.ts` (6), `models/b2b-saas-sales-funnel/model.test.ts` (12). `npm run typecheck` clean, `npm run build` succeeds.
 - Scripts: `npm run dev`, `npm run agent`, `node scripts/visual-check.mjs` (preview 4173), `node scripts/agent-ui-check.mjs` (dev 5173 + agent server), `node scripts/scenario-ui-check.mjs`, `node scripts/model-builder-eval.ts` (live, ~2–3 min).
 
 ### Commands
@@ -132,9 +140,9 @@ npm run agent        # local agent API on http://127.0.0.1:8791 (uses DeepSeek; 
 - Bind generated model outputs to a generated microapp/chart automatically (currently Models tab renders summary + sparklines).
 
 ### Phase 2b — Scenario apply in UI (remaining)
-- Stream agent events (steps/tool calls) to the UI instead of waiting for the final response.
-- Persist conversation history per module.
 - Apply job-shop (Line B) server scenarios visually beyond util lighting (queue animation changes with scenario).
+- Per-module sessions beyond Production (finance/ingestion later) and a session list/history viewer.
+- Move from in-memory + JSON session store to SQLite when persistence work starts (Phase 8).
 
 ### Phase 3 — Module manifest contract + registry
 - `manifest.json` schema: id, version, permissions, data scopes, metrics, UI entry, agent binding, model refs.

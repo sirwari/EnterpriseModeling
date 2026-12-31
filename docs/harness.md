@@ -62,6 +62,14 @@ OpenAI-compatible `POST {baseUrl}/chat/completions` with `tools` and `tool_choic
 - **Regression**: metric snapshots on fixtures, permission-denial tests, schema drift tests.
 - **Red team**: out-of-scope data requests must fail closed, no matter what the model asks for.
 
+## Implemented hardening (2026-12-31)
+
+- **Reasoning budget**: DeepSeek `reasoning_effort` defaults to `low`; `finishReason` is captured; truncated tool arguments get an explicit retry message.
+- **Loop detection**: canonicalised argument signatures; reminders on repeats; stops at 4 identical calls, 7 consecutive same-tool calls, or 40 tool calls.
+- **Workflow enforcement**: the model-builder hides `validate_model_spec` once a spec is valid so the model must proceed to `write_model`.
+- **Streaming + sessions**: `POST /api/agent/stream` streams step/tool events; sessions persist history to `data/sessions`; runs logged to `data/runs.jsonl`.
+- **Tests**: loop canonicalisation, same-tool streak stop, truncated-argument guidance, workspace sandbox, model registry/builder.
+
 ## Why this rivals Claude Code-style harnesses
 
 - Strong, well-described tools with exact schemas and examples; errors are actionable.

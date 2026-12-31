@@ -3,7 +3,7 @@ import type { ToolRegistry } from "./tools.ts";
 
 export type AgentEvent =
   | { type: "step"; step: number }
-  | { type: "assistant"; step: number; content: string | null; toolCalls: { id: string; name: string; args: string }[]; usage?: Usage }
+  | { type: "assistant"; step: number; content: string | null; toolCalls: { id: string; name: string; args: string }[]; usage?: Usage; finishReason?: string | null }
   | { type: "tool_start"; step: number; id: string; name: string; args: string }
   | { type: "tool_end"; step: number; id: string; name: string; ok: boolean; result?: unknown; error?: string }
   | { type: "final"; step: number; content: string | null; stopped: string; usage: Usage };
@@ -15,6 +15,7 @@ export interface RunAgentOptions {
   user?: string;
   history?: ChatMessage[];
   maxSteps?: number;
+  maxToolCalls?: number;
   onEvent?: (e: AgentEvent) => void;
   signal?: AbortSignal;
   temperature?: number;
@@ -28,6 +29,23 @@ export interface AgentResult {
   stopped: "final" | "max_steps" | "aborted" | "loop_detected";
 }
 
+// Key-order independent JSON signature so semantically identical calls are caught.
+export function canonicalArgs(raw: string): string {
+  try {
+    const v = JSON.parse(raw);
+    const sort = (x: unknown): unknown => {
+      if (Array.isArray(x)) return x.map(sort);
+      if (x && typeof x === "object") {
+        return Object.fromEntries(Object.keys(x as object).sort().map((k) => [k, sort((x as Record<string, unknown>)[k])]));
+      }
+      return x;
+    };
+    return JSON.stringify(sort(v));
+  } catch {
+    return raw;
+  }
+}
+
 export async function runAgent({
   provider,
   registry,
@@ -35,6 +53,7 @@ export async function runAgent({
   user,
   history = [],
   maxSteps = 12,
+  maxToolCalls = 40,
   onEvent = () => {},
   signal,
   temperature,
@@ -49,6 +68,9 @@ export async function runAgent({
   let stopped: AgentResult["stopped"] = "max_steps";
   let final: string | null = null;
   const callCounts = new Map<string, number>();
+  let lastToolName: string | null = null;
+  let sameToolStreak = 0;
+  let totalToolCalls = 0;
 
   while (step < maxSteps) {
     step++;
@@ -62,7 +84,7 @@ export async function runAgent({
     });
     usage.inputTokens += resp.usage?.inputTokens ?? 0;
     usage.outputTokens += resp.usage?.outputTokens ?? 0;
-    emit({ type: "assistant", step, content: resp.content, toolCalls: resp.toolCalls, usage: resp.usage });
+    emit({ type: "assistant", step, content: resp.content, toolCalls: resp.toolCalls, usage: resp.usage, finishReason: resp.finishReason });
 
     const assistantMsg: ChatMessage = { role: "assistant", content: resp.content ?? null };
     if (resp.toolCalls?.length) {
@@ -84,19 +106,30 @@ export async function runAgent({
 
     let looped = false;
     for (const call of resp.toolCalls) {
-      const sig = call.name + ":" + call.args;
-      const count = (callCounts.get(sig) ?? 0) + 1;
-      callCounts.set(sig, count);
-      if (count > 3) {
-        emit({ type: "tool_end", step, id: call.id, name: call.name, ok: false, error: "loop detected" });
-        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: "loop detected: identical call repeated; stop and summarise or change approach" }) });
+      totalToolCalls++;
+      const key = call.name + ":" + canonicalArgs(call.args);
+      const count = (callCounts.get(key) ?? 0) + 1;
+      callCounts.set(key, count);
+
+      if (call.name === lastToolName) sameToolStreak++;
+      else { lastToolName = call.name; sameToolStreak = 1; }
+
+      if (count > 3 || sameToolStreak > 6 || totalToolCalls > maxToolCalls) {
+        const reason = count > 3 ? "identical call repeated" : sameToolStreak > 6 ? "same tool repeated without progress" : "tool call budget exhausted";
+        emit({ type: "tool_end", step, id: call.id, name: call.name, ok: false, error: "loop detected: " + reason });
+        messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify({ error: "loop detected (" + reason + "): stop repeating and summarise or change approach" }) });
         looped = true;
         continue;
       }
+
       emit({ type: "tool_start", step, id: call.id, name: call.name, args: call.args });
-      const res = await registry.call(call.name, call.args, { step, messages });
+      let res = await registry.call(call.name, call.args, { step, messages });
+      if (!res.ok && res.error === "arguments are not valid JSON" && resp.finishReason === "length") {
+        res = { ok: false, error: "tool arguments were truncated by the output token limit (finish_reason=length). Re-issue the call with shorter arguments or split it into smaller calls." };
+      }
       let content = registry.formatResult(res);
       if (count >= 2) content = JSON.stringify({ note: "This exact call already succeeded. Do not repeat it; continue with the next step.", result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
+      if (sameToolStreak >= 3) content = JSON.stringify({ note: "You have called " + call.name + " repeatedly without another action. Proceed to the next step of the plan.", result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
       emit({ type: "tool_end", step, id: call.id, name: call.name, ok: res.ok, result: res.ok ? res.result : undefined, error: res.ok ? undefined : res.error });
       messages.push({ role: "tool", tool_call_id: call.id, content });
     }

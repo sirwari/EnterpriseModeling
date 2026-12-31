@@ -60,6 +60,8 @@ export default function App() {
   const [agentBusy, setAgentBusy] = useState(false);
   const [agentError, setAgentError] = useState<string | null>(null);
   const [scenario, setScenario] = useState<Scenario | null>(null);
+  const [trace, setTrace] = useState<string[]>([]);
+  const sessionRef = useRef<string | null>(typeof localStorage !== "undefined" ? localStorage.getItem("ems-session-production") : null);
   const [models, setModels] = useState<any[] | null>(null);
   const [modelsError, setModelsError] = useState<string | null>(null);
 
@@ -76,20 +78,44 @@ export default function App() {
 
   const runModuleAgent = async () => {
     if (!agentInput.trim() || agentBusy) return;
-    setAgentBusy(true); setAgentError(null); setAgentReply(null); setAgentMeta(null);
+    setAgentBusy(true); setAgentError(null); setAgentReply(null); setAgentMeta(null); setTrace([]);
     try {
-      const res = await fetch("/api/agent", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: agentInput }) });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? ("HTTP " + res.status));
-      setAgentReply(data.reply ?? "(no answer)");
-      setAgentMeta("steps " + data.steps + " · tokens " + (data.usage?.inputTokens ?? 0) + "+" + (data.usage?.outputTokens ?? 0) + (data.toolsUsed?.length ? " · tools: " + data.toolsUsed.map((t: any) => t.name).join(", ") : ""));
-      if (data.scenario) { setScenario(data.scenario); setLine(data.scenario.line); }
+      const res = await fetch("/api/agent/stream", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ message: agentInput, sessionId: sessionRef.current ?? undefined }) });
+      if (!res.ok || !res.body) throw new Error("HTTP " + res.status);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buf = "";
+      let donePayload: any = null;
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx: number;
+        while ((idx = buf.indexOf("\n\n")) >= 0) {
+          const chunk = buf.slice(0, idx); buf = buf.slice(idx + 2);
+          for (const line of chunk.split("\n")) {
+            if (!line.startsWith("data: ")) continue;
+            const ev = JSON.parse(line.slice(6));
+            if (ev.type === "step") setTrace((t) => [...t, "step " + ev.step]);
+            else if (ev.type === "tool_start") setTrace((t) => [...t, "→ " + ev.name + " " + String(ev.args ?? "").slice(0, 90)]);
+            else if (ev.type === "tool_end") setTrace((t) => [...t, (ev.ok ? "✓ " : "✗ ") + ev.name + (ev.ok ? "" : " " + String(ev.error ?? "").slice(0, 90))]);
+            else if (ev.type === "done") donePayload = ev;
+          }
+        }
+      }
+      if (!donePayload) throw new Error("stream ended without a result");
+      if (donePayload.sessionId) { sessionRef.current = donePayload.sessionId; try { localStorage.setItem("ems-session-production", donePayload.sessionId); } catch {} }
+      setAgentReply(donePayload.reply || "(no answer)");
+      setAgentMeta("steps " + donePayload.steps + " · tokens " + (donePayload.usage?.inputTokens ?? 0) + "+" + (donePayload.usage?.outputTokens ?? 0) + (donePayload.toolsUsed?.length ? " · tools: " + donePayload.toolsUsed.map((t: any) => t.name).join(", ") : ""));
+      if (donePayload.scenario) { setScenario(donePayload.scenario); setLine(donePayload.scenario.line); }
     } catch (err) {
       setAgentError(String((err as Error)?.message ?? err));
     } finally {
       setAgentBusy(false);
     }
   };
+
+  const newSession = () => { sessionRef.current = null; try { localStorage.removeItem("ems-session-production"); } catch {} setTrace([]); setAgentReply(null); setAgentMeta(null); setAgentError(null); };
 
   const avgOee = flow.stations.reduce((a, s) => a + s.oee, 0) / flow.stations.length;
   const baseAvgOee = baseFlow.stations.reduce((a, s) => a + s.oee, 0) / baseFlow.stations.length;
@@ -176,11 +202,18 @@ export default function App() {
                 <div className="muted" style={{ fontSize: 12 }}>Ask for a scenario or a station detail. The agent calls the production tools (simulator-backed) — start the local API with <code>npm run agent</code>.</div>
                 <textarea value={agentInput} onChange={(e) => setAgentInput(e.target.value)} placeholder={'e.g. "What happens to eyeglasses output if coating availability rises to 90%?"'} />
                 <button type="button" onClick={runModuleAgent} disabled={agentBusy}>{agentBusy ? "Running harness…" : "Run with harness"}</button>
+                {trace.length > 0 && (
+                  <div className="mono" style={{ background: "#0f151d", border: "1px solid var(--line)", borderRadius: 8, padding: 8, fontSize: 11, color: "var(--muted)", maxHeight: 120, overflow: "auto", whiteSpace: "pre-wrap" }}>{trace.map((l, i) => <div key={i}>{l}</div>)}</div>
+                )}
                 {scenario && (
                   <div className="muted" style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 10 }}>
                     Scenario applied to the plant view. <button type="button" onClick={() => setScenario(null)} style={{ background: "var(--panel-2)", color: "var(--text)", border: "1px solid var(--line)", padding: "4px 10px", borderRadius: 6, fontSize: 12 }}>Reset to baseline</button>
                   </div>
                 )}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span className="muted mono" style={{ fontSize: 10 }}>session: {sessionRef.current ? sessionRef.current.slice(0, 8) : "new"}</span>
+                  <button type="button" onClick={newSession} style={{ background: "none", color: "var(--muted)", border: "1px solid var(--line)", padding: "3px 9px", borderRadius: 6, fontSize: 11 }}>New session</button>
+                </div>
                 {agentError && <div style={{ color: "var(--bad)", fontSize: 12 }}>{agentError}</div>}
                 {agentReply && <div style={{ background: "var(--panel-2)", border: "1px solid var(--line)", borderRadius: 8, padding: 10, fontSize: 13, whiteSpace: "pre-wrap" }}>{agentReply}</div>}
                 {agentMeta && <div className="muted mono" style={{ fontSize: 11 }}>{agentMeta}</div>}
