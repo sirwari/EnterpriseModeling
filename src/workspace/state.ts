@@ -12,7 +12,7 @@ export type Route = typeof routes[number];
 export const panels = ["indicators", "performance", "production", "forecast", "monitors"] as const;
 export type Panel = typeof panels[number];
 const themes = ["paper", "midnight"] as const;
-const accents = ["jade", "indigo", "clay"] as const;
+const accents = ["crimson", "indigo", "clay"] as const;
 const densities = ["comfortable", "compact"] as const;
 const defaultValue = (key: string) => Number(cashCycleModel.spec.params.find(p => p.name === key)!.default);
 export const financeDefaults = { dsoDays: defaultValue("dsoDays"), growthRate: defaultValue("growthRate") };
@@ -46,7 +46,7 @@ export interface Workspace {
 
 export function initialWorkspace(): Workspace {
   return {
-    route: "executive", theme: "paper", accent: "jade", density: "comfortable",
+    route: "executive", theme: "paper", accent: "crimson", density: "comfortable",
     panels: ["indicators", "performance", "production", "forecast"],
     indicators: ["revenue", "ebit", "output", "oee"],
     controls: { a: { station: "coating", value: 90 }, b: { station: "alignment", value: 3 } },

@@ -12,13 +12,13 @@ function Label({ title, line1, line2, color, position }: { title: string; line1:
     if (ctx) {
       ctx.textAlign = "center";
       ctx.font = "600 40px Inter, Arial, sans-serif";
-      ctx.fillStyle = "#e8eef5";
+      ctx.fillStyle = "#f4eee0";
       ctx.fillText(title, 320, 52);
       ctx.font = "500 34px Inter, Arial, sans-serif";
       ctx.fillStyle = color;
       ctx.fillText(line1, 320, 112);
       ctx.font = "400 28px Inter, Arial, sans-serif";
-      ctx.fillStyle = "#8b9aab";
+      ctx.fillStyle = "#b6bfd0";
       ctx.fillText(line2, 320, 160);
     }
     const tex = new THREE.CanvasTexture(canvas);
@@ -34,7 +34,7 @@ function Label({ title, line1, line2, color, position }: { title: string; line1:
 }
 
 function statusColor(value: number, good = 0.88, warn = 0.82): string {
-  return value >= good ? "#5cc98a" : value >= warn ? "#e0a045" : "#e0645a";
+  return value >= good ? "#62c6bf" : value >= warn ? "#f28c28" : "#f06a4a";
 }
 
 function FlowScene({ result, paused }: { result: FlowLineResult; paused: boolean }) {
@@ -59,10 +59,10 @@ function FlowScene({ result, paused }: { result: FlowLineResult; paused: boolean
     <>
       <ambientLight intensity={1.15} />
       <directionalLight position={[6, 12, 8]} intensity={2.2} castShadow />
-      <gridHelper args={[48, 48, "#1e2937", "#141c26"]} position={[0, -0.01, 0]} />
+      <gridHelper args={[48, 48, "#2a3a5c", "#1c2a44"]} position={[0, -0.01, 0]} />
       <mesh position={[0, 0.15, 0]} receiveShadow>
         <boxGeometry args={[total + 4, 0.2, 1.0]} />
-        <meshStandardMaterial color="#1c2734" />
+        <meshStandardMaterial color="#24365a" />
       </mesh>
       {[-0.55, 0.55].map(z => <mesh key={z} position={[0, 0.3, z]}>
         <boxGeometry args={[total + 4, 0.08, 0.07]} /><meshStandardMaterial color="#78cdd0" />
@@ -70,7 +70,7 @@ function FlowScene({ result, paused }: { result: FlowLineResult; paused: boolean
       {items.map((it, i) => (
         <mesh key={i} ref={(m) => { itemRefs.current[i] = m; }} position={[-total / 2 + it.offset, 0.45, 0]}>
           <sphereGeometry args={[0.16, 12, 12]} />
-          <meshStandardMaterial color="#e0a045" emissive="#8a5510" emissiveIntensity={0.55} />
+          <meshStandardMaterial color="#f28c28" emissive="#8a4a10" emissiveIntensity={0.55} />
         </mesh>
       ))}
       {result.stations.map((s, i) => {
@@ -81,11 +81,11 @@ function FlowScene({ result, paused }: { result: FlowLineResult; paused: boolean
           <group key={s.id} position={[x, 0, 0]}>
             <mesh position={[0, 1.0, 0]} castShadow>
               <boxGeometry args={[2.5, 1.7, 1.9]} />
-              <meshStandardMaterial color="#2a3645" roughness={0.55} metalness={0.25} />
+              <meshStandardMaterial color="#2a3a5a" roughness={0.55} metalness={0.25} />
             </mesh>
             <mesh position={[0, 1.1, 0.97]}>
               <boxGeometry args={[1.85, 0.84, 0.08]} />
-              <meshStandardMaterial color="#12354e" metalness={0.45} />
+              <meshStandardMaterial color="#1b2a4e" metalness={0.45} />
             </mesh>
             <mesh position={[0, 1.95, 0]}>
               <boxGeometry args={[2.3, 0.12, 1.7]} />
@@ -94,7 +94,7 @@ function FlowScene({ result, paused }: { result: FlowLineResult; paused: boolean
             {isBottleneck && (
               <mesh position={[0, 2.25, 0]} rotation={[0, 0, Math.PI]}>
                 <coneGeometry args={[0.22, 0.4, 4]} />
-                <meshStandardMaterial color="#e0a045" emissive="#e0a045" emissiveIntensity={0.5} />
+                <meshStandardMaterial color="#f28c28" emissive="#f28c28" emissiveIntensity={0.5} />
               </mesh>
             )}
             <Label title={s.name} line1={"OEE " + (s.oee * 100).toFixed(1) + "%"} line2={"avail " + (s.availability * 100).toFixed(0) + "% · perf " + (s.performance * 100).toFixed(0) + "%"} color={color} position={[0, 3.55, 0]} />
@@ -112,21 +112,21 @@ function JobShopScene({ result, day }: { result: JobShopResult; day: number }) {
     <>
       <ambientLight intensity={1.15} />
       <directionalLight position={[-6, 12, 8]} intensity={2.2} />
-      <gridHelper args={[44, 44, "#1e2937", "#141c26"]} position={[0, -0.01, 0]} />
+      <gridHelper args={[44, 44, "#2a3a5c", "#1c2a44"]} position={[0, -0.01, 0]} />
       <group>
         {result.stations.map((s, i) => {
           const col = i % cols;
           const row = Math.floor(i / cols);
           const x = (col - 1) * 6.4;
           const z = (row - 0.5) * 6.5;
-          const color = s.utilization > 0.95 ? "#f3a257" : "#62c6bf";
+          const color = s.utilization > 0.95 ? "#e0b740" : "#62c6bf";
           const waiting = s.queueHistory[day];
           const queueCubes = Math.ceil(waiting / 5);
           return (
             <group key={s.id} position={[x, 0, z]}>
               <mesh position={[0, 0.9, 0]} castShadow>
                 <boxGeometry args={[3.0, 1.5, 2.4]} />
-                <meshStandardMaterial color="#26323f" roughness={0.6} metalness={0.2} />
+                <meshStandardMaterial color="#26365a" roughness={0.6} metalness={0.2} />
               </mesh>
               <mesh position={[0, 1.75, 0]}>
                 <boxGeometry args={[2.8, 0.1, 2.2]} />
@@ -134,12 +134,12 @@ function JobShopScene({ result, day }: { result: JobShopResult; day: number }) {
               </mesh>
               {Array.from({ length: s.servers }, (_, k) => <mesh key={"server" + k} position={[(k % 5 - 2) * 0.48, 0.62 + Math.floor(k / 5) * 0.45, 1.24]}>
                 <boxGeometry args={[0.32, 0.32, 0.12]} />
-                <meshStandardMaterial color="#b5decc" emissive="#62c6bf" emissiveIntensity={0.45} />
+                <meshStandardMaterial color="#f4eee0" emissive="#62c6bf" emissiveIntensity={0.45} />
               </mesh>)}
               {Array.from({ length: queueCubes }).map((_, k) => (
                 <mesh key={k} position={[-1.95 - (k % 2) * 0.48, 0.23 + Math.floor(k / 6) * 0.45, -0.5 + (Math.floor(k / 2) % 3) * 0.48]}>
                   <boxGeometry args={[0.4, 0.4, 0.4]} />
-                  <meshStandardMaterial color="#5fb3c9" emissive="#1c4652" emissiveIntensity={0.4} />
+                  <meshStandardMaterial color="#78cdd0" emissive="#1c4652" emissiveIntensity={0.4} />
                 </mesh>
               ))}
               <Label title={s.name} line1={"util " + (s.utilization * 100).toFixed(0) + "% · " + s.servers + " srv"} line2={waiting + " waiting · avg " + s.queueAvg.toFixed(1)} color={color} position={[0, 2.85, 0]} />

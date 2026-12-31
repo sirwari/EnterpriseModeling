@@ -1,6 +1,6 @@
 # AGENTS.md — Enterprise Modeling Suite (working name: Meridian)
 
-Instructions for coding agents (Claude Code, Codex, Antigravity, ...) continuing this project. Read this first, then `docs/harness.md`, `docs/model-builder.md` and `docs/workspace.md`.
+Instructions for coding agents (Claude Code, Codex, Antigravity, ...) continuing this project. Read this first, then `docs/harness.md`, `docs/model-builder.md`, `docs/workspace.md` and `docs/design.md`.
 
 ## Vision
 
