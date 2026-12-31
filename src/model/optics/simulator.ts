@@ -2,7 +2,7 @@
 // Line A: flow line (eyeglasses mass production). Line B: job shop (microscope workshop).
 // Deterministic for a given seed. Both lines emit telemetry in the same schema.
 
-export function mulberry32(seed) {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return function () {
     a |= 0; a = (a + 0x6d2b79f5) | 0;
@@ -12,20 +12,31 @@ export function mulberry32(seed) {
   };
 }
 
-function gauss(rng) {
+function gauss(rng: () => number): number {
   let u = 0, v = 0;
   while (u === 0) u = rng();
   while (v === 0) v = rng();
   return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
 }
 
-export const GLASSES_LINE = {
-  id: "line-a",
-  company: "Nordlicht Optik",
-  name: "Klarblick eyeglasses",
-  kind: "flow",
-  bufferCapacity: 120,
-  initialBuffer: 30,
+export interface FlowStationConfig {
+  id: string; name: string; capacityPerHour: number; availability: number; repairMin: number; scrapRate: number;
+}
+export interface FlowLineConfig {
+  id: string; company: string; name: string; kind: "flow"; bufferCapacity: number; initialBuffer: number; stations: FlowStationConfig[];
+}
+export interface JobShopStationConfig {
+  id: string; name: string; servers: number; serviceMin: { mean: number; cv: number };
+}
+export interface JobShopRoute { id: string; share: number; steps: string[]; reworkFrom: number; reworkTo: number; reworkProbability: number; }
+export interface JobShopLineConfig {
+  id: string; company: string; name: string; kind: "jobshop"; shiftMinutes: number; shiftStart: number; dueMinutes: number; arrivalPerHour: number;
+  stations: JobShopStationConfig[]; routes: JobShopRoute[];
+}
+
+export const GLASSES_LINE: FlowLineConfig = {
+  id: "line-a", company: "Nordlicht Optik", name: "Klarblick eyeglasses", kind: "flow",
+  bufferCapacity: 120, initialBuffer: 30,
   stations: [
     { id: "molding", name: "Frame molding", capacityPerHour: 96, availability: 0.95, repairMin: 20, scrapRate: 0 },
     { id: "grinding", name: "Lens grinding", capacityPerHour: 88, availability: 0.93, repairMin: 25, scrapRate: 0 },
@@ -37,15 +48,9 @@ export const GLASSES_LINE = {
   ],
 };
 
-export const MICROSCOPE_LINE = {
-  id: "line-b",
-  company: "Nordlicht Optik",
-  name: "Lumina microscopes",
-  kind: "jobshop",
-  shiftMinutes: 480,
-  shiftStart: 360,
-  dueMinutes: 14 * 1440,
-  arrivalPerHour: 0.4,
+export const MICROSCOPE_LINE: JobShopLineConfig = {
+  id: "line-b", company: "Nordlicht Optik", name: "Lumina microscopes", kind: "jobshop",
+  shiftMinutes: 480, shiftStart: 360, dueMinutes: 14 * 1440, arrivalPerHour: 0.4,
   stations: [
     { id: "optics", name: "Optics bench", servers: 2, serviceMin: { mean: 95, cv: 0.22 } },
     { id: "tube", name: "Tube machining", servers: 1, serviceMin: { mean: 70, cv: 0.18 } },
@@ -60,7 +65,21 @@ export const MICROSCOPE_LINE = {
   ],
 };
 
-export function simulateFlowLine(line = GLASSES_LINE, { minutes = 30 * 1440, seed = 7 } = {}) {
+export interface FlowStationResult {
+  id: string; name: string; availability: number; performance: number; quality: number; oee: number;
+  units: number; scrap: number; good: number; runMin: number; downMin: number; blockedMin: number; starvedMin: number;
+}
+export interface FlowLineResult {
+  lineId: string; kind: "flow"; minutes: number; seed: number; goodUnits: number; goodPerHour: number; yield: number;
+  wip: number; bottleneck: string; stations: FlowStationResult[];
+}
+export interface JobShopStationResult { id: string; name: string; utilization: number; busyMin: number; queueAvg: number; completed: number; }
+export interface JobShopResult {
+  lineId: string; kind: "jobshop"; minutes: number; seed: number; completedUnits: number; completedPerDay: number;
+  avgCycleMin: number; onTimeDelivery: number; reworkOps: number; wip: number; stations: JobShopStationResult[];
+}
+
+export function simulateFlowLine(line: FlowLineConfig = GLASSES_LINE, { minutes = 30 * 1440, seed = 7 }: { minutes?: number; seed?: number } = {}): FlowLineResult {
   const rng = mulberry32(seed);
   const stations = line.stations.map((s) => ({
     ...s,
@@ -69,7 +88,7 @@ export function simulateFlowLine(line = GLASSES_LINE, { minutes = 30 * 1440, see
     acc: 0,
     stats: { run: 0, down: 0, blocked: 0, starved: 0, units: 0, scrap: 0, good: 0 },
   }));
-  const buffers = Array(Math.max(0, stations.length - 1)).fill(line.initialBuffer ?? 0);
+  const buffers: number[] = Array(Math.max(0, stations.length - 1)).fill(line.initialBuffer ?? 0);
   let good = 0;
 
   for (let t = 0; t < minutes; t++) {
@@ -106,7 +125,7 @@ export function simulateFlowLine(line = GLASSES_LINE, { minutes = 30 * 1440, see
     }
   }
 
-  const out = stations.map((st) => {
+  const out: FlowStationResult[] = stations.map((st) => {
     const measured = st.stats.run + st.stats.down;
     const availability = measured ? st.stats.run / measured : 0;
     const performance = st.stats.run ? Math.min(1, st.stats.units / (st.capPerMin * st.stats.run)) : 0;
@@ -120,55 +139,51 @@ export function simulateFlowLine(line = GLASSES_LINE, { minutes = 30 * 1440, see
   });
 
   const bottleneck = out.reduce((a, b) => (b.oee * b.units < a.oee * a.units ? b : a));
+  const qc = out.find((s) => s.scrap > 0) ?? out[out.length - 1];
   return {
     lineId: line.id, kind: "flow", minutes, seed,
     goodUnits: good,
     goodPerHour: Math.round((good / (minutes / 60)) * 100) / 100,
-    yield: (() => { const qc = out.find((s) => s.scrap > 0) ?? out[out.length - 1]; return qc.units ? (qc.units - qc.scrap) / qc.units : 1; })(),
+    yield: qc.units ? (qc.units - qc.scrap) / qc.units : 1,
     wip: buffers.reduce((a, b) => a + b, 0),
     bottleneck: bottleneck.id,
     stations: out,
   };
 }
 
-export function simulateJobShop(line = MICROSCOPE_LINE, { minutes = 30 * 1440, seed = 11 } = {}) {
+export function simulateJobShop(line: JobShopLineConfig = MICROSCOPE_LINE, { minutes = 30 * 1440, seed = 11 }: { minutes?: number; seed?: number } = {}): JobShopResult {
   const rng = mulberry32(seed);
-  const stationById = new Map();
-  const stations = line.stations.map((s) => {
-    const st = {
-      ...s,
-      queue: [], active: new Map(),
-      busyMinutes: 0, openMinutes: 0, queueSample: 0, completed: 0,
-    };
-    stationById.set(s.id, st);
-    return st;
-  });
+
+  interface Job { id: string; route: JobShopRoute; stepIndex: number; arrivedAt: number; dueAt: number; reworkCount: number; state: string; completedAt?: number; }
+  interface ActiveEntry { job: Job; remaining: number; }
+
+  const stations = line.stations.map((s) => ({
+    ...s, queue: [] as Job[], active: new Map<string, ActiveEntry>(),
+    busyMinutes: 0, openMinutes: 0, queueSample: 0, completed: 0,
+  }));
+  const stationById = new Map(stations.map((s) => [s.id, s]));
   const routes = line.routes;
-  const jobs = [];
+  const jobs: Job[] = [];
   let nextJobId = 1;
-  const completed = [];
-  const sampleService = (st) => Math.max(5, Math.round(st.serviceMin.mean * (1 + st.serviceMin.cv * gauss(rng))));
+  const completed: Job[] = [];
+  const sampleService = (st: typeof stations[number]) => Math.max(5, Math.round(st.serviceMin.mean * (1 + st.serviceMin.cv * gauss(rng))));
   const day = 1440;
-  const inShift = (t) => {
-    const m = t % day;
-    return m >= line.shiftStart && m < line.shiftStart + line.shiftMinutes;
-  };
-  const pickRoute = () => {
+  const inShift = (t: number) => { const m = t % day; return m >= line.shiftStart && m < line.shiftStart + line.shiftMinutes; };
+  const pickRoute = (): JobShopRoute => {
     let x = rng();
     for (const r of routes) { if (x < r.share) return r; x -= r.share; }
     return routes[routes.length - 1];
   };
-
-  const enqueue = (job) => {
+  const enqueue = (job: Job) => {
     job.state = "queued";
-    stationById.get(job.route.steps[job.stepIndex]).queue.push(job);
+    stationById.get(job.route.steps[job.stepIndex])!.queue.push(job);
   };
 
   const arrivalP = line.arrivalPerHour / 60;
   for (let t = 0; t < minutes; t++) {
     if (rng() < arrivalP) {
       const route = pickRoute();
-      const job = {
+      const job: Job = {
         id: "MO-" + String(nextJobId++).padStart(4, "0"),
         route, stepIndex: 0, arrivedAt: t,
         dueAt: t + Math.round(line.dueMinutes * (0.85 + 0.3 * rng())),
@@ -181,9 +196,8 @@ export function simulateJobShop(line = MICROSCOPE_LINE, { minutes = 30 * 1440, s
     if (shiftNow) {
       for (const st of stations) {
         while (st.queue.length && st.active.size < st.servers) {
-          const job = st.queue.shift();
-          const remaining = sampleService(st);
-          st.active.set(job.id, { job, remaining });
+          const job = st.queue.shift()!;
+          st.active.set(job.id, { job, remaining: sampleService(st) });
           job.state = "processing";
         }
       }
@@ -194,7 +208,7 @@ export function simulateJobShop(line = MICROSCOPE_LINE, { minutes = 30 * 1440, s
       if (st.active.size === 0) continue;
       if (shiftNow) st.busyMinutes += st.active.size;
       for (const [jobId, entry] of [...st.active.entries()]) {
-        if (!shiftNow) continue; // work pauses outside shifts
+        if (!shiftNow) continue;
         entry.remaining--;
         if (entry.remaining > 0) continue;
         st.active.delete(jobId);
@@ -219,16 +233,16 @@ export function simulateJobShop(line = MICROSCOPE_LINE, { minutes = 30 * 1440, s
     }
   }
 
-  const out = stations.map((st) => ({
+  const out: JobShopStationResult[] = stations.map((st) => ({
     id: st.id, name: st.name,
     utilization: st.openMinutes ? Math.min(1, st.busyMinutes / (st.openMinutes * st.servers)) : 0,
     busyMin: st.busyMinutes,
     queueAvg: minutes ? st.queueSample / minutes : 0,
     completed: st.completed,
   }));
-  const cycleTimes = completed.map((j) => j.completedAt - j.arrivedAt);
+  const cycleTimes = completed.map((j) => (j.completedAt ?? 0) - j.arrivedAt);
   const avg = cycleTimes.length ? cycleTimes.reduce((a, b) => a + b, 0) / cycleTimes.length : 0;
-  const onTime = completed.filter((j) => j.completedAt <= j.dueAt).length;
+  const onTime = completed.filter((j) => (j.completedAt ?? 0) <= j.dueAt).length;
   const wip = jobs.filter((j) => j.state !== "done").length;
 
   return {

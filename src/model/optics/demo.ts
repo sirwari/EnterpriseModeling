@@ -1,4 +1,4 @@
-import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE } from "./simulator.js";
+import { simulateFlowLine, simulateJobShop, GLASSES_LINE, MICROSCOPE_LINE } from "./simulator.ts";
 
 const a = simulateFlowLine(GLASSES_LINE, { minutes: 30 * 1440, seed: 7 });
 const b = simulateJobShop(MICROSCOPE_LINE, { minutes: 30 * 1440, seed: 11 });

@@ -1,12 +1,24 @@
-// Minimal JSON Schema validator for tool arguments (subset sufficient for harness tool contracts).
-export function validateSchema(schema, value, path = "$") {
-  const errors = [];
+export interface JsonSchema {
+  type?: "object" | "array" | "string" | "number" | "integer" | "boolean" | "null";
+  enum?: unknown[];
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  additionalProperties?: boolean;
+  items?: JsonSchema;
+  minLength?: number;
+  minimum?: number;
+  maximum?: number;
+  description?: string;
+}
+
+export function validateSchema(schema: JsonSchema | undefined, value: unknown, path = "$"): string[] {
+  const errors: string[] = [];
   if (!schema || typeof schema !== "object") return errors;
   if (Array.isArray(schema.enum) && !schema.enum.includes(value)) {
     errors.push(path + ": must be one of " + schema.enum.join(", "));
   }
   const t = schema.type;
-  const typeOk = () => {
+  const typeOk = (): boolean => {
     switch (t) {
       case "object": return value !== null && typeof value === "object" && !Array.isArray(value);
       case "array": return Array.isArray(value);
@@ -20,11 +32,12 @@ export function validateSchema(schema, value, path = "$") {
   };
   if (t && !typeOk()) { errors.push(path + ": expected " + t); return errors; }
 
-  if (t === "object" && value !== null && typeof value === "object") {
+  if (t === "object" && value !== null && typeof value === "object" && !Array.isArray(value)) {
+    const obj = value as Record<string, unknown>;
     for (const key of schema.required ?? []) {
-      if (!(key in value)) errors.push(path + "." + key + ": required");
+      if (!(key in obj)) errors.push(path + "." + key + ": required");
     }
-    for (const [key, val] of Object.entries(value)) {
+    for (const [key, val] of Object.entries(obj)) {
       if (schema.properties && key in schema.properties) {
         errors.push(...validateSchema(schema.properties[key], val, path + "." + key));
       } else if (schema.additionalProperties === false) {

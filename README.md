@@ -9,6 +9,18 @@ Agentic company/department modeling suite — modular, plugin-based, board-prese
 - [docs/kpi-domains.md](docs/kpi-domains.md) — 8 KPI domains and metric catalogue
 - [docs/demo-manufacturer.md](docs/demo-manufacturer.md) — Nordlicht Optik demo (glasses flow line + microscope job shop)
 
+## Docs (cont.)
+- [docs/model-builder.md](docs/model-builder.md) — generating deterministic simulators from description
+
+## App (TypeScript/Vite/React + three.js)
+
+    npm install
+    npm run dev                # http://127.0.0.1:5173
+    npm run typecheck && npm test && npm run build
+    npm run sim                # print a month of both demo lines
+
+UI: executive overview, Production (3D flow line + workshop job shop), generated microapp in a sandboxed iframe, Tool studio.
+
 ## Foundation (runnable now, zero dependencies, Node >= 20)
 
     npm test            # harness + simulator tests
