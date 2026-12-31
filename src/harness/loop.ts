@@ -60,6 +60,9 @@ export async function runAgent({
   signal,
   temperature,
 }: RunAgentOptions): Promise<AgentResult> {
+  if (![maxSteps, maxToolCalls, maxTotalTokens].every(n => Number.isSafeInteger(n) && n >= 0)) {
+    throw new Error("budgets must be non-negative integers");
+  }
   const messages: ChatMessage[] = [];
   if (system) messages.push({ role: "system", content: system });
   messages.push(...history);

@@ -44,6 +44,40 @@ function toMessageForApi(m: ChatMessage) {
   return out;
 }
 
+class PermanentError extends Error {}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && !!value && !Array.isArray(value);
+}
+
+function decodeCompletion(data: unknown): ProviderResponse {
+  if (!isRecord(data) || !Array.isArray(data.choices)) throw new PermanentError("missing provider choices");
+  const choice: unknown = data.choices[0];
+  if (!isRecord(choice) || !isRecord(choice.message)) throw new PermanentError("missing provider message");
+  const { content, tool_calls } = choice.message;
+  const calls: unknown = tool_calls ?? [];
+  if (!Array.isArray(calls) || (content != null && typeof content !== "string")) throw new PermanentError("invalid provider message");
+  if (!calls.length && !content?.trim()) throw new PermanentError("empty provider response");
+  const ids = new Set<string>();
+  const toolCalls = calls.map((call: unknown) => {
+    if (!isRecord(call) || typeof call.id !== "string" || !call.id || ids.has(call.id) ||
+        !isRecord(call.function) || typeof call.function.name !== "string" || typeof call.function.arguments !== "string") {
+      throw new PermanentError("invalid provider tool call");
+    }
+    ids.add(call.id);
+    return { id: call.id, name: call.function.name, args: call.function.arguments };
+  });
+  const usage = isRecord(data.usage) ? data.usage : {};
+  const count = (value: unknown) => {
+    if (value === undefined) return 0;
+    if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) throw new PermanentError("invalid usage");
+    return value;
+  };
+  return { content: content ?? null, toolCalls,
+    usage: { inputTokens: count(usage.prompt_tokens), outputTokens: count(usage.completion_tokens) },
+    finishReason: typeof choice.finish_reason === "string" ? choice.finish_reason : null, raw: data };
+}
+
 export function createDeepSeekProvider({
   apiKey,
   baseUrl = process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com",
@@ -76,7 +110,6 @@ export function createDeepSeekProvider({
       if (tools?.length) { body.tools = tools; body.tool_choice = "auto"; }
       if (reasoningEffort && reasoningEffort !== "none") body.reasoning_effort = reasoningEffort;
 
-      class PermanentError extends Error {}
       let lastErr: unknown;
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
@@ -91,23 +124,7 @@ export function createDeepSeekProvider({
             const ErrorType = res.status === 429 || res.status >= 500 ? Error : PermanentError;
             throw new ErrorType("DeepSeek HTTP " + res.status);
           }
-          const data = (await res.json()) as any;
-          const msg = data.choices?.[0]?.message;
-          if (!msg || (!msg.tool_calls?.length && !msg.content?.trim())) throw new PermanentError("empty provider response");
-          return {
-            content: msg.content ?? null,
-            toolCalls: (msg.tool_calls ?? []).map((c: any) => ({
-              id: c.id,
-              name: c.function?.name,
-              args: c.function?.arguments ?? "{}",
-            })),
-            usage: {
-              inputTokens: data.usage?.prompt_tokens ?? 0,
-              outputTokens: data.usage?.completion_tokens ?? 0,
-            },
-            finishReason: data.choices?.[0]?.finish_reason ?? null,
-            raw: data,
-          };
+          return decodeCompletion(await res.json());
         } catch (err) {
           lastErr = err;
           if (signal?.aborted || err instanceof PermanentError) throw err;

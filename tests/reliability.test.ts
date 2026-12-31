@@ -109,3 +109,25 @@ it("streams a scenario, restores its session after restart and records provider 
     await rm(root, { recursive: true });
   }
 });
+
+it("rejects ambiguous provider tool IDs and preserves truncated JSON as an observation", async () => {
+  const call = { id: "same", function: { name: "echo", arguments: '{"key":' } };
+  const make = (count: number) => createDeepSeekProvider({ apiKey: "test",
+    fetchImpl: async () => Response.json({
+      choices: [{ message: { content: null, tool_calls: Array(count).fill(call) }, finish_reason: "length" }],
+    }),
+  });
+  await expect(make(2).chat({ messages: [] })).rejects.toThrow("invalid provider tool call");
+  expect(await make(1).chat({ messages: [] })).toMatchObject({
+    finishReason: "length", toolCalls: [{ id: "same", args: '{"key":' }],
+  });
+});
+
+it("uses the reviewed arguments even if the caller changes its object during approval", async () => {
+  const args = { text: "original" };
+  const registry = new ToolRegistry({
+    tools: [defineTool({ name: "save", risk: "write", parameters: { type: "object" }, handler: input => input })],
+    approve: () => { args.text = "changed"; return true; },
+  });
+  expect(await registry.call("save", args)).toEqual({ ok: true, result: { text: "original" } });
+});

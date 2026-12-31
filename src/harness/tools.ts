@@ -75,8 +75,10 @@ export class ToolRegistry {
     if (typeof args === "string") {
       try { args = args.trim() ? JSON.parse(args) : {}; }
       catch { return { ok: false, error: "arguments are not valid JSON" }; }
+    } else {
+      try { args = structuredClone(args); }
+      catch { return { ok: false, error: "arguments must be structured data" }; }
     }
-
 
     const errors = validateSchema(tool.parameters, args);
     if (errors.length) return { ok: false, error: "invalid arguments: " + errors.join("; ") };
@@ -91,11 +93,12 @@ export class ToolRegistry {
       const result = await tool.handler(args as Record<string, unknown>, ctx);
       const issues = validateSchema(tool.returns, result);
       if (issues.length) throw new Error("invalid tool output: " + issues.join("; "));
-      JSON.stringify(result, (_, value) => {
+      const serialized = JSON.stringify(result ?? null, (_, value) => {
+        if (typeof value === "function" || typeof value === "symbol") throw new Error("non-JSON tool output");
         if (typeof value === "number" && !Number.isFinite(value)) throw new Error("non-finite tool output");
         return value;
       });
-      return { ok: true, result };
+      return { ok: true, result: JSON.parse(serialized) };
     } catch (err) {
       return { ok: false, error: String((err as Error)?.message ?? err) };
     }
