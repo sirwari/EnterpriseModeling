@@ -63,111 +63,49 @@ Data ingestion & validation (separate module)
             Executive workspace (shell UI + design system)
 ```
 
-## Current state (DONE — verified)
+## Current implementation
 
-### Foundations
-- `src/harness/schema.ts` — JSON-schema subset validator.
-- `src/harness/tools.ts` — `defineTool`, `ToolRegistry` (validation, risk classes read/write/execute/network, approval hook, result truncation).
-- `src/harness/provider.ts` — `Provider` interface, DeepSeek adapter (OpenAI-compatible `/chat/completions`, tool calling, retries, key resolution), deterministic `createMockProvider`.
-- `src/harness/loop.ts` — `runAgent` loop: messages, tool calls, events, budgets, maxSteps, usage accounting. Live-tested against DeepSeek (tool call → answer in 2 steps).
-- `src/harness/workspace.ts` — confined file tools + allowlisted command sandbox.
-- `src/model/optics/simulator.ts` — deterministic factories: `simulateFlowLine` (glasses line: 7 stations, failures, buffers, scrap at QC) and `simulateJobShop` (microscope workshop: 6 stations, queued jobs, rework, shifts). Results: ~50.8k good/month glasses, bottleneck coating ~85.8% OEE; ~190 microscopes/month, cycle ~8.1k min, OTD 99%, WIP 84.
+Use Node 26 and npm for the complete development workflow. The package floor is 20, but direct .ts execution and the builder permission flags require a newer runtime. See README for startup and verification.
 
-### Studio app (Vite/React)
-- `src/app/App.tsx` — shell: Executive overview, Production, Financial insight (domain table from docs), Tool studio.
-- `src/app/Production3D.tsx` — R3F scenes: flow line (animated units, bottleneck marker, canvas-sprite labels) and job shop (queue cubes, utilization lighting).
-- `src/app/styles.css` — dark executive theme tokens.
-- `src/runtime/protocol.ts` — `forma/*` host↔microapp message protocol.
-- `src/microapps/oeeMonitor.ts` — sandboxed iframe microapp example (bar chart driven by host data).
-- `scripts/visual-check.mjs` — headless Chromium smoke check (screenshots in /tmp/ems-*.png, expects `vite preview --port 4173`). Currently 0 console errors.
+### Harness and API
 
-### Model registry, model builder & generated simulators (DONE)
-- `src/models/types.ts` — `model/1` spec schema + validation, `Model`, `ModelResult`.
-- `src/models/registry.ts` — `ModelRegistry` (register/get/list/ids, spec + duplicate validation), `createDefaultRegistry()` with `optics-flow`, `optics-jobshop`, `cash-cycle`.
-- `src/model-runtime/runCli.ts` — subprocess runner (`node runCli.ts <model.ts> '<opts>'`) printing model JSON.
-- `src/model-builder/tools.ts` — harness tools `validate_model_spec` (read), `write_model` (write, approval-gated), `run_model` / `test_model` (execute, subprocess with timeout; result validated with `validateModelResult`).
-- `models/cash-cycle/` — reference generated dataflow simulator: `spec.json`, `model.ts` (working-capital cash cycle: revenue growth, DSO/DIO/DPO, OCF, FCF, cash), `model.test.ts` (6 node:test invariants incl. cash roll-forward and determinism).
-- `tests/models.test.ts` (4) covers registry + model-builder tools.
+- `src/harness/` contains the JSON-schema subset, tool registry, provider adapters, loop, turn compaction and trusted-workspace tools. Read is the default approval class. Writes, execution and network need a policy. Result contracts are optional. Workspace tools reject symlink components and accept exact commands. Never treat these controls as OS isolation.
+- DeepSeek uses low reasoning effort by default, 8192 output tokens, a 120-second request timeout and retries for transient errors. The loop retains canonical argument comparison, repeat guidance, limits of three identical calls, six consecutive calls to one tool and 40 total calls, explicit truncated-argument recovery, usage accounting and cancellation. The default total token budget is checked between responses.
+- `server/api.ts` serves JSON and SSE on POST /api/agent and /api/agent/stream. Requests take message, optional sessionId and module (production by default or finance). Sessions persist whole turns up to 30 messages and 48k characters in data/sessions, with finance in a subdirectory. The UI remembers the module's session ID. data/runs.jsonl retains summary traces including prompt prefixes. data/events.jsonl stores step and tool receipts keyed by run ID. Keep data local and ignored.
+- GET /api/models serves validated specs and default runs. Installed packages are trusted application code. The API caches the catalogue until restart.
 
-### Live module agent (DONE)
-- `src/modules/production/agent.ts` — production module agent: system prompt + simulator-backed tools `plant_summary`, `station_detail`, `run_scenario` (what-if availability/servers, baseline vs scenario vs delta).
-- `server/agent-server.ts` — local API `POST /api/agent {message}` → `{reply, steps, usage, toolsUsed}` (port 8791, env `AGENT_PORT`); Vite dev proxy `/api` → 8791.
-- `src/app/App.tsx` Production tab: live agent textarea wired to `/api/agent`, shows reply + steps/tokens/tools.
-- Verified live: DeepSeek calls tools and answers (e.g. scenario gives 50,776 → 52,390 units, +1,614); browser test `scripts/agent-ui-check.mjs` passes with 0 console errors.
+### Models and builder
 
-### Model builder live eval & generated model (DONE)
-- `src/modules/model-builder/agent.ts` — model-builder agent (system prompt + tools). Workflow hardening: validate tool is hidden after a valid spec; loop detection in `runAgent` (`loop_detected` after 4 identical calls); validate tool returns `next` guidance.
-- `scripts/model-builder-eval.ts` — live eval: agent builds a model from a brief end-to-end (validate → write_model → run_model → test_model → summary). Verified: generated `models/b2b-saas-sales-funnel/` (spec + model.ts + model.test.ts, 12 node tests passing).
-- `src/models/loadGenerated.ts` — loads `models/<id>/model.ts` into a merged registry; `GET /api/models` serves specs + default run results.
-- UI **Models** tab — model cards with summary metrics, sparklines of series, params and invariants.
+- `src/models/` validates model/1 specs, inputs and outputs, with a separate station axis for optics. Built-ins are optics-flow, optics-jobshop and cash-cycle. The installed B2B SaaS funnel is also available through the API. Both financial and funnel models use spec.json as the default source.
+- `src/model-builder/`, `src/model-runtime/` and `src/modules/model-builder/` support validation, proposal staging in .proposals/, restricted subprocess runs, default replay, strict typechecking and node:test. The agent has no installation tool. A separate reviewer can approve the exact verified revision using the returned review function. Never grant execution to unreviewed sources on a sensitive host. See docs/model-builder.md.
+- For 30 days, seeds 7 and 11, Line A produces 50,776 good units. Line B receives 282 orders, completes 201, averages 7,066 minutes and closes with 81 WIP. Fixed workload sampling keeps workshop capacity comparisons paired. A third alignment server gives 203 completions and 6,859 minutes. These outputs supersede the old dispatch-dependent baseline.
 
-### Scenario apply in UI (DONE)
-- `/api/agent` returns `scenario` (parsed from `run_scenario` tool call + result); Production tab applies it: browser re-runs patched line config through the simulator, 3D view + KPIs switch to scenario values, header shows scenario pill, Reset restores baseline.
-- Verified in browser (`scripts/scenario-ui-check.mjs`): "coating availability 90%" → applied, good output 50,776 → 52,390, 0 console errors.
+### Modules and studio
 
-### Harness hardening (DONE)
-- Provider: request timeout (120s default) via AbortSignal; `reasoning_effort` defaults to `low` (env `DEEPSEEK_EFFORT`; was burning 8k output tokens on hidden reasoning and returning no tool calls); default `max_tokens` 8192; `finishReason` surfaced on every response.
-- Loop detection: argument signatures are canonicalised (key-order independent JSON); after 2 identical calls a reminder is injected; after 4 identical calls or 7 consecutive calls to the same tool with different args, or >40 tool calls total, the run stops as `loop_detected`.
-- Truncation handling: if a tool call's JSON arguments are broken and `finish_reason=length`, the model receives an explicit "arguments truncated by output token limit, re-issue shorter" error instead of a generic JSON error.
-- Events: `assistant` events carry `finishReason`; `tool_end` carries result/error; `final` carries stopped reason and usage.
+- `src/core/` contains the module/1 schema, lifecycle registry and six synthetic metric contracts. Production and Finance expose separate read-only agent tools. Ingestion is local profiling only. Tool studio accepts scoped read-only monitor manifests with explicit approval. It cannot import executable code. Manifests and review profiles in the browser disappear on reload.
+- `src/app/` implements the board, manual and agent-driven production scenarios, workshop queue playback, 24-month independent cash forecast, local ingestion review, models and Tool studio. The host supplies theme and selected metric rows to sandboxed frames. Workshop utilization and flow OEE are different measurements.
+- The UI uses palette tokens, motion preferences, a lazy 3D chunk and a text fallback. Production views show seeded runs, not a live factory feed.
 
-### Sessions, streaming, observability (DONE)
-- `POST /api/agent/stream` streams NDJSON-style SSE (`data: {AgentEvent}`) and ends with `{type:"done", reply, steps, stopped, usage, scenario, toolsUsed, sessionId}`; `POST /api/agent` remains for non-streaming callers.
-- Sessions: `sessionId` in/out, history trimmed to last 30 messages, persisted to `data/sessions/<id>.json`; UI keeps the production session in localStorage with a "New session" button. Verified multi-turn: follow-up question answered from prior context.
-- Run trace log: each run appends `{ts, sessionId, module, durationMs, message, steps, stopped, usage, toolsUsed}` to `data/runs.jsonl`.
-- UI Production agent panel streams live trace lines (step, → tool, ✓/✗) while running, then shows the reply and token/tool meta.
+### Commands and tests
 
-### Tests & verification (all passing at time of writing)
-- Vitest: `tests/harness.test.ts` (11), `tests/simulator.test.ts` (4), `tests/models.test.ts` (4), `tests/production-agent.test.ts` (3) — 22 total. Node tests: `models/cash-cycle/model.test.ts` (6), `models/b2b-saas-sales-funnel/model.test.ts` (12). `npm run typecheck` clean, `npm run build` succeeds.
-- Scripts: `npm run dev`, `npm run agent`, `node scripts/visual-check.mjs` (preview 4173), `node scripts/agent-ui-check.mjs` (dev 5173 + agent server), `node scripts/scenario-ui-check.mjs`, `node scripts/model-builder-eval.ts` (live, ~2–3 min).
-
-### Commands
-```bash
-npm install
-npm run dev          # http://127.0.0.1:5173
-npm run typecheck    # tsc --noEmit
-npm test             # vitest run
-npm run build        # vite build
-npm run sim          # print a month of both demo lines
-npm run agent        # local agent API on http://127.0.0.1:8791 (uses DeepSeek; run alongside dev)
+```sh
+npm ci
+npm run dev
+npm run agent
+npm run sim
+npm run verify
 ```
 
-## Still to implement (roadmap)
+The offline check covers the app, server, models and scripts with strict tsc, 44 Vitest tests, 20 node:test cases and a Vite build. The browser scripts require Chromium. Live agent checks and the opt-in model-builder eval use DeepSeek. See README and docs/model-builder.md for prerequisites.
 
-### Phase 1b — Model builder follow-ups (remaining)
-- Record the model-builder eval as a repeatable regression check with saved briefs and pass criteria.
-- Image/diagram input via `deepseek-flash` vision for model specs (model accepts image inputs).
-- Bind generated model outputs to a generated microapp/chart automatically (currently Models tab renders summary + sparklines).
+## Remaining roadmap
 
-### Phase 2b — Scenario apply in UI (remaining)
-- Apply job-shop (Line B) server scenarios visually beyond util lighting (queue animation changes with scenario).
-- Per-module sessions beyond Production (finance/ingestion later) and a session list/history viewer.
-- Move from in-memory + JSON session store to SQLite when persistence work starts (Phase 8).
-
-### Phase 3 — Module manifest contract + registry
-- `manifest.json` schema: id, version, permissions, data scopes, metrics, UI entry, agent binding, model refs.
-- Module loader, validation, lifecycle states; Tool studio imports manifests; microapp registry hosts `ui/` bundles.
-
-### Phase 4 — Ingestion module
-- Inbox UI (drop zone) + ingestion agent harness (sniff/parse, profile/vet, classify, route, wiki write, link/reconcile, confidence gate).
-- Immutable raw artifact store + versioned knowledge; review queue UI; PII tagging.
-- File parsers: csv/tsv/xlsx/json/parquet/pdf tables/email.
-
-### Phase 5 — Enterprise knowledge model + LLM wiki + OKF
-- Entity ontology, metric contracts registry, lineage.
-- Wiki pages generated from graph with provenance/confidence/versioning; hybrid search.
-- OKF import/export packages (datapackage.json + CSV + Markdown).
-
-### Phase 6 — More modules
-- Financial Insight (financial metrics wired from models + wiki), Quality, Supply Chain, Workforce, Innovation, IT operations, Strategy (8 domains in `docs/kpi-domains.md`).
-- Harness/tool generator: spec → module scaffold (manifest, ontology fragment, metrics, harness, UI, evals, preview) with approval gate.
-
-### Phase 7 — Design & polish
-- Integrate micro-motion patterns and haishoku-soukan palette tokens; reduced-motion fallbacks.
-- Generate 3D scenes from model specs (auto-layout from stocks/flows); visual polish for board demo.
-
-### Phase 8 — Production hardening
-- Persistence (DuckDB/SQLite/Postgres), revision store, audit log; permissions/roles; auth; packaging (Tauri optional); CI.
+1. **Harness and generation** — persisted review state, resumable checkpoints, redaction and retention policy, model revisions and rollback, evaluator diversity, diagram input, stronger isolation and independently authored invariants. Generalize beyond the fixed monitor renderer.
+2. **Modules** — versioned installation, durable approvals and session history UI. Extend the manifest policy to additional reviewed UI bundles and capability grants. Keep arbitrary imports out of the host.
+3. **Ingestion** — dedicated agent harness, immutable artifact store, audit trail, classification, routing, confidence gates, persistent review decisions and parsers for xlsx, parquet, PDF and email.
+4. **Knowledge and domains** — ontology, lineage, wiki, OKF import/export and verified links between production and financial models. Expand into Quality, Supply Chain, Workforce, Innovation, IT Operations and Strategy. Generate complete module scaffolds through review.
+5. **Studio** — common machine telemetry schema, replay beyond daily queues, generated scenes and further accessibility and board-device testing.
+6. **Hardening** — SQLite or database persistence, roles, authentication, deployment packaging and CI. The current API is local and unauthenticated.
 
 ## Conventions
 

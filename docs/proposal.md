@@ -1,6 +1,6 @@
 # Company Modeling Suite — Proposal
 
-Status: draft, 2026-12-31. Working name: **Meridian** (directory `company-modeling-suite`).
+Historical design proposal, 2026-12-31. See [the implementation summary](../AGENTS.md) for current scope. Working name: **Meridian** (directory `company-modeling-suite`).
 
 ## 1. What it is
 

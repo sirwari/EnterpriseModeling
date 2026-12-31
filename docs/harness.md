@@ -2,7 +2,7 @@
 
 Goal: agents inside the suite should be as useful for suite tasks as Claude Code or Antigravity are for code — understand the domain, act through real tools, verify their work, and leave an audit trail. The harness is the core product, not a chat box.
 
-## Principles
+## Target principles
 
 1. **Model-agnostic loop, provider adapters.** DeepSeek first (existing provider), others behind the same interface. No provider-specific logic leaks into tools or modules.
 2. **Tools are the product.** Every capability is a typed, documented, permission-scoped tool. Agents, the harness generator, ingestion and microapp agents use the same tool surface — no side doors.
@@ -24,7 +24,7 @@ Goal: agents inside the suite should be as useful for suite tasks as Claude Code
 | Governance | Approval by risk class, audit log, immutable revisions, rollback by new revision. |
 | Observability | Traces (steps, tools, tokens), replay, eval dashboard, staleness/cost signals. |
 
-## Core tool catalog
+## Proposed core tool catalog
 
 **Workspace** — list_files, read_file, write_file, patch_file, run_tests, run_command (allowlisted, sandboxed, timeout).
 **Knowledge** — search_wiki, read_wiki, describe_entity, list_metrics, get_metric, trace_lineage, sample_dataset, query_data (typed query DSL; raw SQL only in a read-only scoped sandbox).
@@ -70,14 +70,17 @@ OpenAI-compatible `POST {baseUrl}/chat/completions` with `tools` and `tool_choic
 - **Streaming + sessions**: `POST /api/agent/stream` streams step/tool events; sessions persist history to `data/sessions`; runs logged to `data/runs.jsonl`.
 - **Tests**: loop canonicalisation, same-tool streak stop, truncated-argument guidance, workspace sandbox, model registry/builder.
 
-## Why this rivals Claude Code-style harnesses
+## Shipped tool surface
 
-- Strong, well-described tools with exact schemas and examples; errors are actionable.
-- Tight feedback loop: edit → test → see failure → repair, bounded and logged.
-- Context engineering: relevant domain contracts and wiki evidence, not raw dumps; compaction for long runs.
-- Planning and todo tracking, persistence, resumability, replayable traces.
-- Explicit permission model and approvals suited to board-level trust.
-- Evals prove the harness works; regressions get caught.
+Production exposes plant_summary, station_detail and run_scenario. Finance
+exposes finance_contracts and cash_scenario. The server selects a registry
+through a built-in module binding. No workspace or builder tools are exposed
+to those agents. Ingestion currently profiles files in the browser.
+
+The builder stages code with explicit permission. See [the review
+workflow](model-builder.md). Workspace commands require approval and run in
+the trusted checkout. They can execute project scripts. Symlink checks and
+the command allowlist do not provide isolation against hostile local code.
 
 ## Local runtime contract
 
@@ -93,3 +96,18 @@ overlap and atomically replaces session files. Persist step and tool receipts
 separately from chat history, including failed runs. These are diagnostic traces.
 Recovery resumes at the last saved turn. A crashed process cannot replay a
 partially executed tool automatically.
+
+
+POST /api/agent accepts application/json up to 32 KiB. Supply a message and
+optionally module (production or finance) and sessionId (8–64 alphanumerics
+or hyphens). The streaming route adds /stream and emits SSE data frames,
+ending in done or error. Tool result bodies are omitted from the stream.
+Overlapping requests for one module and session return 409. A client disconnect
+requests cancellation. A synchronous tool already running can finish first.
+
+The default 100,000-token run limit is based on reported usage and can overshoot
+by one response. The last 30 messages within 48,000 serialized characters are
+retained by complete user turn. data/events.jsonl omits prompts, arguments and
+tool results. data/runs.jsonl includes the first 200 message characters.
+Session files contain actual content. Treat all local logs as sensitive.
+The API has no multi-user authentication, automatic log rotation or replay.

@@ -2,7 +2,7 @@
 
 Reference mockups: `Forma` prototype (inbound zip): single-page board demo with numerical kernel, tool studio generator, CSV ingestion, OKF export, deterministic agent intents. Concepts kept; runtime replaced with the modular suite design.
 
-## Layers
+## Target layers
 
 ```
 ERP · MES · CRM · ITSM · QMS · PLM · HRIS · files
@@ -33,28 +33,28 @@ Data ingestion & validation  (separate module, own agent)
                       Executive workspace (shell + design system)
 ```
 
-## Repo layout
+## Running implementation
 
-```
-docs/            proposal, architecture, harness, kpi-domains, demo-manufacturer
-src/core/        manifests, metric contracts, module registry, ids, validation
-src/harness/     provider adapters, agent loop, tools, workspace/sandbox, evals
-src/model/       enterprise model, optics simulator (two lines), dataset generation
-src/runtime/     host runtime, microapp protocol, design tokens
-src/modules/     finance-insight, production, ingestion (each: manifest, harness, ui)
-apps/studio/     shell UI
-tests/           node:test suites
-```
+| Path | Responsibility |
+| --- | --- |
+| src/core/ | Module manifests, scope validation, lifecycle, metric catalogue |
+| src/harness/ | Tool policy, schema validation, providers, loop, history, workspace |
+| src/model/optics/ | Seeded flow and workshop kernels |
+| src/models/, models/ | Registry, runtime contracts and installed simulators |
+| src/model-builder/, src/model-runtime/ | Proposal tools and subprocess runner |
+| src/modules/ | Production and finance agents, ingestion profiler, builder workflow |
+| src/runtime/, src/microapps/ | Typed host messages and bundled iframe renderer |
+| src/app/ | React studio, design tokens, lazy R3F scenes |
+| server/ | Node API, SSE, per-module sessions, run and event logs |
+| tests/, evals/ | Offline Vitest suites and saved builder brief |
 
-Runtime: zero-build ESM on Node for the foundation (fast, testable); UI in the browser with per-module iframe microapps; three.js for 3D where needed; Godot optional sidecar for heavy simulation.
-
-## Demo manufacturer (from mockups + decisions)
-
-Line A — **Klarblick eyeglasses** (mass production flow line): takt, buffers, automated stations.
-Line B — **Lumina microscopes** (workshop job shop): discrete manual stations, variable times, queues, rework.
-Live per-machine telemetry emulated by a discrete-event simulator, same event schema for both lines.
-
-See [demo-manufacturer.md](demo-manufacturer.md) and [kpi-domains.md](kpi-domains.md).
+The studio runs manual scenarios in the browser. Production tools and the host
+share scenario functions. Financial Insight reads a separate cash-cycle
+simulation with synthetic assumptions. The API imports trusted installed
+packages for the Models view. No ingestion-to-model or plant-to-cash feed
+exists yet. Knowledge graph, wiki, OKF packages and database persistence
+remain design goals. See [demo physics](demo-manufacturer.md) and
+[metric contracts](kpi-domains.md).
 
 ## Local module/1 profile
 
